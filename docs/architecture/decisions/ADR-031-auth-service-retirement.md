@@ -45,7 +45,7 @@ dedicated client:
 | Client | `clinicflow-user-lookup`, confidential, secret generated into `secrets/keycloak/clinicflow-user-lookup.env` (ADR-026) |
 | Flows | Client credentials only. Standard, implicit, direct-grant and device flows are off. |
 | Privilege | Client role `realm-management/view-users` on the service-account user, with a matching client scope mapping and `fullScopeAllowed: false`. |
-| Token | No `clinicflow-api` audience and no `roles` claim, so the resource servers and the BFF session check reject it. |
+| Token | Keycloak's built-in `kc-admin-api` scope as the only default client scope, so the token's sole audience is the realm's Admin REST API, which Keycloak 26.8.2 and later require. No `clinicflow-api` audience and no `roles` claim, so the resource servers and the BFF session check reject it. |
 | Calls | `GET /admin/realms/clinicflow/users/{id}` and `GET .../users/{id}/role-mappings/realm/composite`. Nothing else. |
 
 The route:
