@@ -3,7 +3,10 @@
 # Go runtime it carries are removed instead of tracked.
 FROM postgres:16.16-alpine@sha256:1d5b02d3a9941fbd52437db4107f8c52d6297dac553ca1e5c299ebb3756b4857 AS server
 
-RUN rm /usr/local/bin/gosu
+# libxml2 2.13.9-r5 fixes CVE-2026-11979, CVE-2026-86138 to CVE-2026-86140 and CVE-2026-86142 to
+# CVE-2026-86144; drop the upgrade once the pinned base image ships it.
+RUN rm /usr/local/bin/gosu \
+    && apk upgrade --no-cache libxml2
 
 USER 70:70
 
