@@ -126,7 +126,7 @@
         "oauth2.device.authorization.grant.enabled": "false",
         "oidc.ciba.grant.enabled": "false"
       },
-      "defaultClientScopes": [],
+      "defaultClientScopes": ["kc-admin-api"],
       "optionalClientScopes": []
     }
   ],
