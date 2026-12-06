@@ -1,6 +1,7 @@
 package com.clinicflow.clinical;
 
 import com.clinicflow.clinical.application.ports.SessionRecordRepository;
+import com.clinicflow.clinical.domain.AppointmentId;
 import com.clinicflow.clinical.support.StubHttpServer;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -38,6 +39,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CyclicBarrier;
@@ -48,6 +50,7 @@ import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.reset;
@@ -224,6 +227,23 @@ class ClinicalApiIT {
         String caseId = createCase("psychologist-token", PATIENT_ID);
         arrangeStep("link first session record", exchange("/clinical-cases/" + caseId + "/session-records",
                 HttpMethod.POST, linkedSession(APPOINTMENT_ID)), HttpStatus.CREATED);
+
+        // Act
+        var response = exchange("/clinical-cases/" + caseId + "/session-records", HttpMethod.POST,
+                linkedSession(APPOINTMENT_ID));
+
+        // Assert
+        assertProblem(response, HttpStatus.CONFLICT, "appointment_already_recorded");
+    }
+
+    // Issue #83: a concurrent request can pass the link check before the first record commits.
+    @Test
+    void secondLinkThatPassedTheCheckConcurrentlyIsAConflict() {
+        // Arrange
+        String caseId = createCase("psychologist-token", PATIENT_ID);
+        arrangeStep("link first session record", exchange("/clinical-cases/" + caseId + "/session-records",
+                HttpMethod.POST, linkedSession(APPOINTMENT_ID)), HttpStatus.CREATED);
+        doReturn(Optional.empty()).when(sessionRecords).findByAppointmentId(new AppointmentId(APPOINTMENT_ID));
 
         // Act
         var response = exchange("/clinical-cases/" + caseId + "/session-records", HttpMethod.POST,
