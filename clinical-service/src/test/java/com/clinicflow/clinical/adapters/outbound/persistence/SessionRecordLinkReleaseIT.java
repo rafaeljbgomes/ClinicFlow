@@ -1,5 +1,6 @@
 package com.clinicflow.clinical.adapters.outbound.persistence;
 
+import com.clinicflow.clinical.application.exceptions.AppointmentAlreadyRecordedException;
 import com.clinicflow.clinical.domain.AppointmentId;
 import com.clinicflow.clinical.domain.AttendanceStatus;
 import com.clinicflow.clinical.domain.LinkConflictSource;
@@ -233,6 +234,39 @@ class SessionRecordLinkReleaseIT {
 
         // Assert
         assertThat(thrown).isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    // Two requests can both pass the service's link check; the unique appointment_id column decides (issue #83).
+    @Test
+    void concurrentSecondLinkOfAnAppointmentIsReportedAsAlreadyRecorded() {
+        // Arrange
+        AppointmentId appointmentId = new AppointmentId(UUID.randomUUID());
+        sessions.save(ownersRecord(appointmentId));
+
+        // Act
+        Throwable thrown = catchThrowable(() -> sessions.save(ownersRecord(appointmentId)));
+
+        // Assert
+        assertThat(thrown).isInstanceOf(AppointmentAlreadyRecordedException.class);
+    }
+
+    @Test
+    void concurrentSecondLinkLeavesOnlyTheFirstRecordLinked() {
+        // Arrange
+        AppointmentId appointmentId = new AppointmentId(UUID.randomUUID());
+        SessionRecord first = sessions.save(ownersRecord(appointmentId));
+
+        // Act
+        catchThrowable(() -> sessions.save(ownersRecord(appointmentId)));
+
+        // Assert
+        assertThat(jdbc.queryForList("SELECT id FROM session_records WHERE appointment_id = ?", UUID.class,
+                appointmentId.value())).containsExactly(first.id().value());
+    }
+
+    private static SessionRecord ownersRecord(AppointmentId appointmentId) {
+        return SessionRecord.fromCompletedAppointment(new SessionRecordId(UUID.randomUUID()), null, OWNER,
+                OWNER_PATIENT, appointmentId, NOW, SessionModality.ONLINE, 50, NOW);
     }
 
     private SessionRecord signedClaim() {

@@ -3,6 +3,7 @@ package com.clinicflow.clinical.adapters.outbound.persistence;
 import com.clinicflow.clinical.application.exceptions.StaleResourceVersionException;
 import com.clinicflow.clinical.domain.AppointmentId;
 import com.clinicflow.clinical.domain.AttendanceStatus;
+import com.clinicflow.clinical.domain.ClinicalCaseId;
 import com.clinicflow.clinical.domain.NoteStatus;
 import com.clinicflow.clinical.domain.PatientId;
 import com.clinicflow.clinical.domain.PsychologistId;
@@ -224,14 +225,16 @@ class SignedSessionRecordLockIT {
     @Test
     void otherIntegrityFailuresAreNotReportedAsSignedNotes() {
         // Arrange
-        AppointmentId appointmentId = new AppointmentId(UUID.randomUUID());
-        sessions.save(completedAppointmentSession(appointmentId));
+        SessionRecord withMissingCase = SessionRecord.fromCompletedAppointment(new SessionRecordId(UUID.randomUUID()),
+                new ClinicalCaseId(UUID.randomUUID()), OWNER, PATIENT, new AppointmentId(UUID.randomUUID()), NOW,
+                SessionModality.ONLINE, 50, NOW);
 
         // Act
-        Throwable thrown = catchThrowable(() -> sessions.save(completedAppointmentSession(appointmentId)));
+        Throwable thrown = catchThrowable(() -> sessions.save(withMissingCase));
 
         // Assert
         assertThat(thrown).isInstanceOf(DataIntegrityViolationException.class);
+        assertThat(sqlState(thrown)).isEqualTo("23503");
     }
 
     private SessionRecord staleDraftOfASignedRecord(String summary) {
@@ -242,11 +245,6 @@ class SignedSessionRecordLockIT {
         stale.update(null, NOW, SessionModality.ONLINE, 50, AttendanceStatus.ATTENDED, NoteStatus.DRAFT,
                 "Stale rewrite", null, null, null, null, NOW.plusSeconds(120));
         return stale;
-    }
-
-    private SessionRecord completedAppointmentSession(AppointmentId appointmentId) {
-        return SessionRecord.fromCompletedAppointment(new SessionRecordId(UUID.randomUUID()), null, OWNER,
-                PATIENT, appointmentId, NOW, SessionModality.ONLINE, 50, NOW);
     }
 
     private SessionRecordId signedRecord(String summary) {

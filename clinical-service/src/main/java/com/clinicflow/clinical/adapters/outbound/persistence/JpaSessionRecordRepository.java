@@ -1,5 +1,6 @@
 package com.clinicflow.clinical.adapters.outbound.persistence;
 
+import com.clinicflow.clinical.application.exceptions.AppointmentAlreadyRecordedException;
 import com.clinicflow.clinical.application.exceptions.StaleResourceVersionException;
 import com.clinicflow.clinical.application.ports.SessionRecordRepository;
 import com.clinicflow.clinical.application.queries.PageQuery;
@@ -26,6 +27,7 @@ import java.util.Optional;
 public class JpaSessionRecordRepository implements SessionRecordRepository {
     // Raised by the session_records trigger in V2__lock_signed_session_records.sql.
     static final String SIGNED_RECORD_LOCKED_SQL_STATE = "23L01";
+    static final String UNIQUE_VIOLATION_SQL_STATE = "23505";
     // The id breaks sessionDate ties so rows never repeat or vanish between pages.
     private static final Sort SESSION_ORDER = Sort.by(Sort.Direction.DESC, "sessionDate", "id");
 
@@ -70,16 +72,26 @@ public class JpaSessionRecordRepository implements SessionRecordRepository {
         } catch (OptimisticLockingFailureException ex) {
             throw new StaleResourceVersionException();
         } catch (DataAccessException ex) {
-            if (isSignedRecordLock(ex)) {
+            if (hasSqlState(ex, SIGNED_RECORD_LOCKED_SQL_STATE)) {
                 throw new SignedSessionRecordException();
+            }
+            if (isConcurrentAppointmentLink(sessionRecord, ex)) {
+                throw new AppointmentAlreadyRecordedException();
             }
             throw ex;
         }
     }
 
-    private static boolean isSignedRecordLock(Throwable failure) {
+    // The service checks the link before inserting, but two requests can both pass that check. The unique
+    // appointment_id column is the real guard, and the only unique key a new row with a random id can hit.
+    private static boolean isConcurrentAppointmentLink(SessionRecord sessionRecord, Throwable failure) {
+        return sessionRecord.version().isEmpty() && sessionRecord.appointmentId().isPresent()
+                && hasSqlState(failure, UNIQUE_VIOLATION_SQL_STATE);
+    }
+
+    private static boolean hasSqlState(Throwable failure, String sqlState) {
         for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
-            if (cause instanceof SQLException sql && SIGNED_RECORD_LOCKED_SQL_STATE.equals(sql.getSQLState())) {
+            if (cause instanceof SQLException sql && sqlState.equals(sql.getSQLState())) {
                 return true;
             }
         }
