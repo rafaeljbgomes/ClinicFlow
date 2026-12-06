@@ -180,6 +180,90 @@
       "issue": "https://github.com/rafaeljbgomes/ClinicFlow/issues/123",
       "reviewedAt": "2026-11-30",
       "expiresAt": "2026-12-19"
+    },
+    {
+      "component": "platform",
+      "target": "rabbitmq",
+      "id": "CVE-2026-140044",
+      "package": "busybox",
+      "version": "1.37.0-r30",
+      "owner": "rafaeljbgomes",
+      "reason": "No fixed upstream image yet: Alpine 3.23 ships the fixed packages, but rabbitmq:4.3.7 and the newest 4.3.8 management-alpine images still carry the vulnerable versions; local synthetic-data broker only.",
+      "issue": "https://github.com/rafaeljbgomes/ClinicFlow/issues/163",
+      "reviewedAt": "2026-12-06",
+      "expiresAt": "2026-12-20"
+    },
+    {
+      "component": "platform",
+      "target": "rabbitmq",
+      "id": "CVE-2026-140044",
+      "package": "busybox-binsh",
+      "version": "1.37.0-r30",
+      "owner": "rafaeljbgomes",
+      "reason": "No fixed upstream image yet: Alpine 3.23 ships the fixed packages, but rabbitmq:4.3.7 and the newest 4.3.8 management-alpine images still carry the vulnerable versions; local synthetic-data broker only.",
+      "issue": "https://github.com/rafaeljbgomes/ClinicFlow/issues/163",
+      "reviewedAt": "2026-12-06",
+      "expiresAt": "2026-12-20"
+    },
+    {
+      "component": "platform",
+      "target": "rabbitmq",
+      "id": "CVE-2026-140044",
+      "package": "ssl_client",
+      "version": "1.37.0-r30",
+      "owner": "rafaeljbgomes",
+      "reason": "No fixed upstream image yet: Alpine 3.23 ships the fixed packages, but rabbitmq:4.3.7 and the newest 4.3.8 management-alpine images still carry the vulnerable versions; local synthetic-data broker only.",
+      "issue": "https://github.com/rafaeljbgomes/ClinicFlow/issues/163",
+      "reviewedAt": "2026-12-06",
+      "expiresAt": "2026-12-20"
+    },
+    {
+      "component": "platform",
+      "target": "rabbitmq",
+      "id": "CVE-2026-107494",
+      "package": "libcrypto3",
+      "version": "3.5.9-r0",
+      "owner": "rafaeljbgomes",
+      "reason": "No fixed upstream image yet: Alpine 3.23 ships the fixed packages, but rabbitmq:4.3.7 and the newest 4.3.8 management-alpine images still carry the vulnerable versions; local synthetic-data broker only.",
+      "issue": "https://github.com/rafaeljbgomes/ClinicFlow/issues/163",
+      "reviewedAt": "2026-12-06",
+      "expiresAt": "2026-12-20"
+    },
+    {
+      "component": "platform",
+      "target": "rabbitmq",
+      "id": "CVE-2026-124709",
+      "package": "libcrypto3",
+      "version": "3.5.9-r0",
+      "owner": "rafaeljbgomes",
+      "reason": "No fixed upstream image yet: Alpine 3.23 ships the fixed packages, but rabbitmq:4.3.7 and the newest 4.3.8 management-alpine images still carry the vulnerable versions; local synthetic-data broker only.",
+      "issue": "https://github.com/rafaeljbgomes/ClinicFlow/issues/163",
+      "reviewedAt": "2026-12-06",
+      "expiresAt": "2026-12-20"
+    },
+    {
+      "component": "platform",
+      "target": "rabbitmq",
+      "id": "CVE-2026-107494",
+      "package": "libssl3",
+      "version": "3.5.9-r0",
+      "owner": "rafaeljbgomes",
+      "reason": "No fixed upstream image yet: Alpine 3.23 ships the fixed packages, but rabbitmq:4.3.7 and the newest 4.3.8 management-alpine images still carry the vulnerable versions; local synthetic-data broker only.",
+      "issue": "https://github.com/rafaeljbgomes/ClinicFlow/issues/163",
+      "reviewedAt": "2026-12-06",
+      "expiresAt": "2026-12-20"
+    },
+    {
+      "component": "platform",
+      "target": "rabbitmq",
+      "id": "CVE-2026-124709",
+      "package": "libssl3",
+      "version": "3.5.9-r0",
+      "owner": "rafaeljbgomes",
+      "reason": "No fixed upstream image yet: Alpine 3.23 ships the fixed packages, but rabbitmq:4.3.7 and the newest 4.3.8 management-alpine images still carry the vulnerable versions; local synthetic-data broker only.",
+      "issue": "https://github.com/rafaeljbgomes/ClinicFlow/issues/163",
+      "reviewedAt": "2026-12-06",
+      "expiresAt": "2026-12-20"
     }
   ]
 }
