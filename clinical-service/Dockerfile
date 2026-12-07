@@ -3,7 +3,7 @@ WORKDIR /workspace
 COPY . .
 RUN mvn -q -pl clinical-service -am package -DskipTests
 
-FROM eclipse-temurin:21.0.13_9-jre-alpine@sha256:ac05c3c42b7c2f1a52c9bd52f01041fa1958231b15ebeae7420429cbc5baf474
+FROM eclipse-temurin:21.0.13.1_2-jre-alpine@sha256:5d7689f47d670aca766b9503a70bccc2d73b4eb9221ae8f714ae958313c4ce70
 # brotli-libs 1.2.1 fixes CVE-2026-111497 and libexpat 2.10.0 fixes CVE-2026-113351, CVE-2026-115506,
 # CVE-2026-117610 and CVE-2026-118370; libfontenc 1.1.10 fixes CVE-2026-109908. Drop each once the
 # pinned base image ships it. busybox 1.37.0-r32 fixes CVE-2026-140044 and OpenSSL 3.5.10-r0 fixes
