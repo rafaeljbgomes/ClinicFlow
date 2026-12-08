@@ -26,17 +26,26 @@ caches (#172).
 
 ## Decision
 
-- **Scoped Maven caches.** The setup action restores `~/.m2/repository` and the
-  wrapper distribution under `maven-<os>-<POM hash>-<scope>`, where the scope
+- **Scoped Maven caches.** The setup action restores `~/.m2/repository` under
+  `maven-<os>-<POM hash>-<scope>`, where the scope
   names the service and job (`patient-service-test`, `…-mutation`,
   `…-dependencies`). A miss falls back to another scope of the same POMs, then
   to the newest earlier Maven cache. Each job saves the complete repository it
   used after it succeeds, so later runs on the same POMs resolve locally.
   Download markers (`*.lastUpdated`) and ClinicFlow's own artifacts are not
   cached.
-  After restoring, the setup action runs `Initialize-MavenWrapper.ps1`, which
-  installs the pinned Maven with five retries, because the wrapper's own
-  download does not retry and `setup-java` no longer caches it separately.
+- **The wrapper's Maven keeps its own cache.** Its entry depends only on the
+  wrapper properties and keeps `setup-java`'s key and absolute path
+  (`~/.m2/wrapper/dists`), so the entry `setup-java` saved stays usable.
+  Downloading it is the one request every Maven job makes, and Central
+  throttled it for minutes during the change, so it must not depend on Central.
+  The setup action then runs `Initialize-MavenWrapper.ps1`, which returns at
+  once when the distribution is present and otherwise retries the wrapper's
+  download five times.
+- **Seeding.** When no scoped entry exists yet, a job first restores the
+  repository `setup-java` saved for the same POMs. Pull requests and the first
+  `main` runs after the switch therefore start warm. Once scoped entries exist
+  the old entry is no longer restored, and the cleanup below removes it.
 - **Only `main` saves.** Pushes, scheduled and manual runs on `main` save. Pull
   requests restore only, so they cannot fill the cache or change what `main`
   restores.
