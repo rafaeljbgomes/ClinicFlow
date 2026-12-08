@@ -110,9 +110,12 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      # The backend image builds only read the Maven cache (their mounts are discarded), so nothing is saved.
       - name: Set up toolchain
         uses: ./.github/actions/setup
         with:
+          maven-cache: system-images
+          maven-cache-save: "false"
           node: "true"
           tools: trivy
           trivy-db: "true"
@@ -127,7 +130,7 @@ jobs:
         run: pwsh -NoLogo -NoProfile -File scripts/ci/Get-SecurityReference.ps1 -Artifact "system-end-to-end-evidence"
 
       - name: System image build
-        run: pwsh -NoLogo -NoProfile -File scripts/ci/Build-Images.ps1 -RunId "$RUN_ID"
+        run: pwsh -NoLogo -NoProfile -File scripts/ci/Build-Images.ps1 -RunId "$RUN_ID" -MavenUserHome "$HOME/.m2"
 
       - name: Start the isolated Compose environment
         run: pwsh -NoLogo -NoProfile -File scripts/ci/Start-IsolatedCompose.ps1 -RunId "$RUN_ID"

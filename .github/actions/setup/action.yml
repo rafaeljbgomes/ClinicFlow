@@ -3,8 +3,16 @@ description: Installs the pinned toolchain shared by the ClinicFlow workflows.
 
 inputs:
   java:
-    description: Install Temurin 21 with the Maven cache.
+    description: Install Temurin 21.
     default: "false"
+  maven-cache:
+    description: >-
+      Maven cache scope, for example patient-service-test. Restores the local Maven repository and the
+      wrapper distribution; empty skips the cache.
+    default: ""
+  maven-cache-save:
+    description: Save the Maven cache after a successful job. Only main saves; pull requests restore only.
+    default: "true"
   node:
     description: Install Node.js with the frontend npm cache.
     default: "false"
@@ -24,7 +32,53 @@ runs:
       with:
         distribution: temurin
         java-version: "21"
-        cache: maven
+
+    # One entry per POM set and scope, so every job keeps the complete repository it used (ADR-035). A miss
+    # falls back to another scope of the same POMs, then to the newest earlier Maven cache.
+    - name: Resolve the Maven cache key
+      id: maven-cache
+      if: inputs.maven-cache != ''
+      shell: bash
+      env:
+        SCOPE: ${{ inputs.maven-cache }}
+        POM_HASH: ${{ hashFiles('**/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
+        SAVE: ${{ inputs.maven-cache-save == 'true' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+      run: |
+        if [[ ! "$SCOPE" =~ ^[a-z0-9][a-z0-9-]*$ ]]; then echo "::error::Invalid Maven cache scope '$SCOPE'."; exit 1; fi
+        {
+          echo "prefix=maven-${RUNNER_OS}-"
+          echo "hash-prefix=maven-${RUNNER_OS}-${POM_HASH}-"
+          echo "key=maven-${RUNNER_OS}-${POM_HASH}-${SCOPE}"
+          echo "save=${SAVE}"
+        } >> "$GITHUB_OUTPUT"
+
+    - name: Restore and save the Maven cache
+      if: steps.maven-cache.outputs.save == 'true'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/.m2/repository
+          ~/.m2/wrapper
+          !~/.m2/repository/**/*.lastUpdated
+          !~/.m2/repository/com/clinicflow
+        key: ${{ steps.maven-cache.outputs.key }}
+        restore-keys: |
+          ${{ steps.maven-cache.outputs.hash-prefix }}
+          ${{ steps.maven-cache.outputs.prefix }}
+
+    - name: Restore the Maven cache
+      if: steps.maven-cache.outputs.save == 'false'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/.m2/repository
+          ~/.m2/wrapper
+          !~/.m2/repository/**/*.lastUpdated
+          !~/.m2/repository/com/clinicflow
+        key: ${{ steps.maven-cache.outputs.key }}
+        restore-keys: |
+          ${{ steps.maven-cache.outputs.hash-prefix }}
+          ${{ steps.maven-cache.outputs.prefix }}
 
     - name: Set up Node.js
       if: inputs.node == 'true'

@@ -49,6 +49,7 @@ jobs:
         uses: ./.github/actions/setup
         with:
           java: "true"
+          maven-cache: ${{ inputs.service }}-test
 
       - name: Prepare security context
         run: node scripts/ci/security-policy.cjs prepare "$SERVICE"
@@ -109,6 +110,7 @@ jobs:
         uses: ./.github/actions/setup
         with:
           java: "true"
+          maven-cache: ${{ inputs.service }}-mutation
 
       - name: Mutation tests
         run: pwsh -NoLogo -NoProfile -File scripts/ci/Invoke-ServiceBackend.ps1 -Service "$SERVICE" -Phase Mutation
@@ -145,6 +147,7 @@ jobs:
         uses: ./.github/actions/setup
         with:
           java: "true"
+          maven-cache: ${{ inputs.service }}-dependencies
           tools: trivy
           trivy-db: "true"
 
@@ -196,9 +199,12 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      # The image build only reads the Maven cache (its mounts are discarded), so it reuses the test job's entry.
       - name: Set up toolchain
         uses: ./.github/actions/setup
         with:
+          maven-cache: ${{ inputs.service }}-test
+          maven-cache-save: "false"
           tools: trivy
           trivy-db: "true"
 
@@ -212,7 +218,7 @@ jobs:
         run: pwsh -NoLogo -NoProfile -File scripts/ci/Get-SecurityReference.ps1 -Artifact "$SERVICE-image-security"
 
       - name: Image build
-        run: pwsh -NoLogo -NoProfile -File scripts/ci/Build-ComponentImage.ps1 -Component "$SERVICE" -Tag "$IMAGE_TAG"
+        run: pwsh -NoLogo -NoProfile -File scripts/ci/Build-ComponentImage.ps1 -Component "$SERVICE" -Tag "$IMAGE_TAG" -MavenUserHome "$HOME/.m2"
 
       - name: Image scan
         run: pwsh -NoLogo -NoProfile -File scripts/ci/Invoke-ComponentSecurity.ps1 -Component "$SERVICE" -Phase Image -Image "$IMAGE_TAG"
