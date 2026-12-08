@@ -1,0 +1,35 @@
+name: cache-maintenance
+
+# Keeps the Actions cache under GitHub's 10 GB limit so the Maven caches are not evicted (ADR-035).
+# It runs after the nightly pipelines have restored the day's Trivy database.
+on:
+  schedule:
+    - cron: "0 14 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  prune:
+    name: Prune stale caches
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Prune stale caches
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: pwsh -NoLogo -NoProfile -File scripts/ci/Remove-StaleCaches.ps1 -Repository "$REPOSITORY"

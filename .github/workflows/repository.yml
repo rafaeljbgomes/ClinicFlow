@@ -47,6 +47,7 @@ jobs:
         run: |
           node --test scripts/ci/tests/*.test.cjs
           pwsh -NoLogo -NoProfile -File scripts/ci/tests/Test-TrivyCache.ps1
+          pwsh -NoLogo -NoProfile -File scripts/ci/tests/Test-CiCaches.ps1
           python3 -m unittest discover -s scripts/ci/tests -p test_dast.py -v
 
       - name: Configuration validation
