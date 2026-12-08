@@ -34,6 +34,9 @@ caches (#172).
   used after it succeeds, so later runs on the same POMs resolve locally.
   Download markers (`*.lastUpdated`) and ClinicFlow's own artifacts are not
   cached.
+  After restoring, the setup action runs `Initialize-MavenWrapper.ps1`, which
+  installs the pinned Maven with five retries, because the wrapper's own
+  download does not retry and `setup-java` no longer caches it separately.
 - **Only `main` saves.** Pushes, scheduled and manual runs on `main` save. Pull
   requests restore only, so they cannot fill the cache or change what `main`
   restores.
