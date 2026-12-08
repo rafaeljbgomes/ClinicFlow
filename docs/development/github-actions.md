@@ -61,7 +61,14 @@ and nightly. Run it locally before merging behaviour-heavy domain changes:
 ## Toolchain and hardening
 
 - Runners are pinned to `ubuntu-24.04`. Java 21 (Temurin) and Node.js 24.19.0
-  come from `setup-java`/`setup-node` with Maven and npm caches.
+  come from `setup-java`/`setup-node`, with an npm cache for the frontend.
+- Maven dependencies come from per-service, per-job caches keyed by the POM
+  hash. Only `main` saves them; pull requests restore only. The image builds
+  run `./mvnw` and mount the restored repository and wrapper through the
+  Dockerfiles' `maven-repository` and `maven-wrapper` build contexts instead of
+  downloading them again, and `.mvn/maven.config` retries Maven
+  Central's 429 responses for about three and a half minutes
+  ([ADR-035](../architecture/decisions/ADR-035-maven-dependency-caching.md)).
 - Helm, kubeconform, Trivy, Betterleaks, actionlint, zizmor and the Sonar
   scanner are installed by `Install-CiTools.ps1` from `.ci/tools.json`.
   Each download is verified against its SHA-256 before extraction and cached by
@@ -82,6 +89,10 @@ and nightly. Run it locally before merging behaviour-heavy domain changes:
   scanning stale data. The Java database only maps JAR checksums to Maven
   coordinates, and Trivy refreshes it three days after each build, so its limit
   is 96 hours.
+- The daily `cache-maintenance` workflow keeps the Actions cache under
+  GitHub's 10 GB limit: per ref it keeps the newest Trivy database and deletes
+  Trivy and Maven caches nobody restored for seven days. Preview it locally with
+  `.\scripts\ci\Remove-StaleCaches.ps1 -Repository rafaeljbgomes/ClinicFlow -WhatIf`.
 
 ## Evidence
 
