@@ -50,7 +50,9 @@ caches (#172).
   --build-context` or to a temporary Compose override. The mounts are writable
   but discarded, so nothing from them reaches the image and an image build never
   changes the cache. These jobs restore and never save. With both contexts the
-  build stage completes with networking disabled.
+  build stage completes with networking disabled. Without the wrapper context
+  the wrapper downloads Maven itself and does not retry, so the Dockerfiles
+  retry that download five times with back-off.
 - **Longer retries.** `.mvn/maven.config` retries 429 and 503 responses six
   times with a linear back-off from 10 to 60 seconds (about three and a half
   minutes) and honours `Retry-After`. It sets the Resolver 2 property names read
