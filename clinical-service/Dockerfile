@@ -8,10 +8,17 @@ COPY . .
 # The wrapper builds with the same pinned Maven as CI. CI passes its restored Maven repository and wrapper
 # distribution as build contexts; the writable mounts are discarded, so nothing from them reaches the image.
 # Without those contexts the build downloads everything, as before (ADR-035).
-# The base image's MAVEN_CONFIG=/root/.m2 would reach Maven 3.10 as a goal, so it is cleared.
+# The base image's MAVEN_CONFIG=/root/.m2 would reach Maven 3.10 as a goal, so it is cleared. The wrapper's
+# own download of Maven does not retry, so fetching it is retried with back-off when Central throttles.
 RUN --mount=type=bind,from=maven-repository,target=/root/.m2/repository,rw \
     --mount=type=bind,from=maven-wrapper,target=/root/.m2/wrapper,rw \
-    MAVEN_CONFIG= ./mvnw -B -q -pl clinical-service -am package -DskipTests
+    export MAVEN_CONFIG= \
+    && for attempt in 1 2 3 4 5; do \
+         ./mvnw -q --version >/dev/null && break; \
+         [ "$attempt" -lt 5 ] || exit 1; \
+         sleep $((attempt * 15)); \
+       done \
+    && ./mvnw -B -q -pl clinical-service -am package -DskipTests
 
 FROM eclipse-temurin:21.0.13.1_2-jre-alpine@sha256:5d7689f47d670aca766b9503a70bccc2d73b4eb9221ae8f714ae958313c4ce70
 # brotli-libs 1.2.1 fixes CVE-2026-111497 and libexpat 2.10.0 fixes CVE-2026-113351, CVE-2026-115506,
