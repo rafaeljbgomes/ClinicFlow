@@ -85,7 +85,7 @@ jobs:
       ^mvnw$
       ^mvnw[.]cmd$
       ^[.]mvn/.*
-      ^scripts/ci/(Invoke-ServiceBackend|Assert-ServicePackage|Build-ComponentImage|Remove-ComponentImage|Maven-Repository)[.]ps1$
+      ^scripts/ci/(Invoke-ServiceBackend|Assert-ServicePackage|Build-ComponentImage|Remove-ComponentImage|Maven-Repository|Initialize-MavenWrapper)[.]ps1$
       ^deploy/jenkins/agent/.*
       '''.stripIndent().trim()
       def frontendSharedRegions = '''
