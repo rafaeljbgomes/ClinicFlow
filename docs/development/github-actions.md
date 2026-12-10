@@ -63,7 +63,9 @@ and nightly. Run it locally before merging behaviour-heavy domain changes:
 - Runners are pinned to `ubuntu-24.04`. Java 21 (Temurin) and Node.js 24.19.0
   come from `setup-java`/`setup-node`, with an npm cache for the frontend.
 - Maven dependencies come from per-service, per-job caches keyed by the POM
-  hash. Only `main` saves them; pull requests restore only. The image builds
+  hash. Only `main` saves them, under a run-specific key and even when the job
+  fails, whenever the job downloaded something new; pull requests restore
+  only. The image builds
   run `./mvnw` and mount the restored repository and wrapper through the
   Dockerfiles' `maven-repository` and `maven-wrapper` build contexts instead of
   downloading them again, and `.mvn/maven.config` retries Maven

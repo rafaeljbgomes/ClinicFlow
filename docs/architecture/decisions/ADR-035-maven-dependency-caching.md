@@ -27,11 +27,15 @@ caches (#172).
 ## Decision
 
 - **Scoped Maven caches.** The setup action restores `~/.m2/repository` under
-  `maven-<os>-<POM hash>-<scope>`, where the scope
+  `maven-<os>-<POM hash>-<scope>-<run>`, where the scope
   names the service and job (`patient-service-test`, `…-mutation`,
   `…-dependencies`). A miss falls back to another scope of the same POMs, then
-  to the newest earlier Maven cache. Each job saves the complete repository it
-  used after it succeeds, so later runs on the same POMs resolve locally.
+  to the newest earlier Maven cache. A job restores the newest entry of its
+  scope. Its last step, `.github/actions/save-maven-cache`, runs even when the
+  job failed and saves under a new run-specific key whenever the job added
+  artifacts. A job that Central throttled halfway keeps what it did download,
+  and each run gets further until the scope is complete; later runs on the same
+  POMs resolve locally and save nothing.
   Download markers (`*.lastUpdated`) and ClinicFlow's own artifacts are not
   cached.
 - **The wrapper's Maven keeps its own cache.** Its entry depends only on the
@@ -71,8 +75,9 @@ caches (#172).
   by the Maven wrapper and the Resolver 1 names read by Maven 3.9, so a build
   that still uses an older Maven gets the same retries.
 - **Cache maintenance.** A daily `cache-maintenance` workflow runs
-  `Remove-StaleCaches.ps1`. Per ref it keeps the newest Trivy database, and it
-  deletes Trivy and Maven caches not restored for seven days. Only that job has
+  `Remove-StaleCaches.ps1`. Per ref it keeps the newest Trivy database and the
+  newest Maven entry of each scope, and it deletes Trivy and Maven caches not
+  restored for seven days. Only that job has
   `actions: write`.
 
 ## Consequences
