@@ -1,0 +1,27 @@
+name: Save the Maven cache
+description: >-
+  Saves the local Maven repository under the key the setup action chose, when the job added artifacts.
+  Call it last with `if: always()`, so a job that failed after downloading still keeps what it fetched
+  (ADR-035). It does nothing where the setup action did not enable saving.
+
+runs:
+  using: composite
+  steps:
+    - name: Check for new Maven artifacts
+      id: changed
+      if: env.CLINICFLOW_MAVEN_CACHE_KEY != ''
+      shell: bash
+      run: |
+        count=$(find "$HOME/.m2/repository" -type f ! -name '*.lastUpdated' | wc -l)
+        echo "Maven repository files: ${CLINICFLOW_MAVEN_CACHE_FILES} restored, ${count} now."
+        if [ "$count" -gt "$CLINICFLOW_MAVEN_CACHE_FILES" ]; then echo "save=true" >> "$GITHUB_OUTPUT"; fi
+
+    - name: Save the Maven cache
+      if: steps.changed.outputs.save == 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/.m2/repository
+          !~/.m2/repository/**/*.lastUpdated
+          !~/.m2/repository/com/clinicflow
+        key: ${{ env.CLINICFLOW_MAVEN_CACHE_KEY }}

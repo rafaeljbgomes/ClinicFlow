@@ -1,6 +1,7 @@
 # Keeps the repository's Actions cache under GitHub's 10 GB limit so the Maven caches are not evicted (ADR-035).
-# Per ref it keeps only the newest Trivy database, and it removes Trivy and Maven caches nobody restored for a
-# week, which covers closed pull requests, superseded POM sets and the retired setup-java keys.
+# Per ref it keeps only the newest Trivy database and the newest Maven cache of each scope, and it removes
+# Trivy and Maven caches nobody restored for a week, which covers closed pull requests, superseded POM sets
+# and the retired setup-java keys.
 [CmdletBinding(SupportsShouldProcess)]
 param(
     [ValidatePattern('^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$')]
@@ -25,6 +26,13 @@ function Select-StaleCaches {
         $_.Group | Sort-Object { [DateTimeOffset]$_.created_at } -Descending | Select-Object -Skip 1 |
             ForEach-Object { $Stale.Add($_) }
     }
+    # Every Maven save gets a run-specific key (maven-<os>-<hash>-<scope>-<run>-<attempt>); the newest per
+    # scope and ref is the one restored, so the older ones go.
+    $Caches | Where-Object { $_.key -match '^(maven-.+)-\d+-\d+$' } |
+        Group-Object { $_.ref + ' ' + ($_.key -replace '-\d+-\d+$', '') } | ForEach-Object {
+            $_.Group | Sort-Object { [DateTimeOffset]$_.created_at } -Descending | Select-Object -Skip 1 |
+                ForEach-Object { $Stale.Add($_) }
+        }
     $IdleSince = $Now.AddDays(-$MaxIdleDays)
     $Caches | Where-Object {
         ($_.key -like 'trivy-db-*' -or $_.key -like 'maven-*' -or $_.key -like 'setup-java-*') -and

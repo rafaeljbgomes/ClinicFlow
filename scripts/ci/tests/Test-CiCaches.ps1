@@ -43,6 +43,18 @@ $Stale = Select-StaleCaches -Caches $Maven -Now $Now -MaxIdleDays 7
 # Assert: idle Maven and setup-java caches go; recent and unrelated caches stay.
 Assert-Equal '5,7' (($Stale.id | Sort-Object) -join ',') 'Maven pruning'
 
+# Arrange: two saves of one Maven scope, one of another scope, and a save on a different ref.
+$Scoped = @(
+    New-Cache 10 'maven-Linux-abc-patient-service-test-100-1' 'refs/heads/main' 2 1
+    New-Cache 11 'maven-Linux-abc-patient-service-test-105-2' 'refs/heads/main' 1 0
+    New-Cache 12 'maven-Linux-abc-patient-service-mutation-100-1' 'refs/heads/main' 2 1
+    New-Cache 13 'maven-Linux-abc-patient-service-test-90-1' 'refs/heads/other' 3 1
+)
+# Act
+$Stale = Select-StaleCaches -Caches $Scoped -Now $Now -MaxIdleDays 7
+# Assert: only the older save of the same scope and ref goes.
+Assert-Equal '10' (($Stale.id | Sort-Object) -join ',') 'Maven scope pruning'
+
 # Arrange / Act: nothing to prune.
 $Stale = Select-StaleCaches -Caches @() -Now $Now -MaxIdleDays 7
 # Assert

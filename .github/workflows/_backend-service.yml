@@ -95,6 +95,10 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+      - name: Save the Maven cache
+        if: always() && env.CLINICFLOW_MAVEN_CACHE_KEY != ''
+        uses: ./.github/actions/save-maven-cache
+
   mutation:
     name: Mutation tests
     if: inputs.mutation
@@ -127,6 +131,10 @@ jobs:
           path: ${{ inputs.service }}/target/pit-reports/
           if-no-files-found: warn
           retention-days: 14
+
+      - name: Save the Maven cache
+        if: always() && env.CLINICFLOW_MAVEN_CACHE_KEY != ''
+        uses: ./.github/actions/save-maven-cache
 
   dependencies:
     name: Dependency security
@@ -181,6 +189,10 @@ jobs:
           path: reports/security/
           if-no-files-found: warn
           retention-days: 14
+
+      - name: Save the Maven cache
+        if: always() && env.CLINICFLOW_MAVEN_CACHE_KEY != ''
+        uses: ./.github/actions/save-maven-cache
 
   image:
     name: Image build and security
