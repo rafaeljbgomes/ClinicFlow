@@ -61,8 +61,14 @@ close both holes. On `therapy.events.exchange` and `therapy.events.dlx`:
 |---|---|---|
 | patient-service | `patient.created` | nothing |
 | appointment-service | `appointment.scheduled`, `.rescheduled`, `.cancelled`, `.completed` | nothing |
-| clinical-service | nothing | `appointment.completed`, and `clinical.failed` for its DLQ |
-| notification-service | nothing | `patient.created`, `appointment.scheduled`, `.rescheduled`, `.cancelled`, and `notification.failed` for its DLQ |
+| clinical-service | `clinical.failed`, to the DLX only | `appointment.completed`, and `clinical.failed` for its DLQ |
+| notification-service | `notification.failed`, to the DLX only | `patient.created`, `appointment.scheduled`, `.rescheduled`, `.cancelled`, and `notification.failed` for its DLQ |
+
+The consumers publish no events. They need their own `*.failed` key because,
+since 4.3.8, RabbitMQ refuses to declare a queue whose dead-letter exchange is a
+topic exchange unless the user may write that queue's dead-letter routing key.
+Their exchange-level write pattern covers `therapy.events.dlx` but not
+`therapy.events.exchange`, so the key is usable on the DLX only.
 
 A topic permission can only name an existing exchange, so the bootstrap declares
 both exchanges with the same settings as the services (durable topic, not
