@@ -4,7 +4,7 @@
 [CmdletBinding()]
 param(
     [ValidateRange(1, 10)]
-    [int]$Attempts = 5,
+    [int]$Attempts = 8,
 
     [ValidateRange(0, 120)]
     [int]$DelaySeconds = 15
