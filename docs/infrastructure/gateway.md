@@ -143,6 +143,16 @@ versions, conversion, and admission safeguards. Automatic application uninstall/
 must not delete or downgrade CRDs. Controller installation uses `--skip-crds` and the
 committed lock/archive; application operations use `--server-side=false`.
 
+Traefik 3.8 requires the Gateway API 1.7.0 CRDs, so a cluster installed with 3.7 needs
+`-UpgradeGatewayCrds` before the new controller starts. Gateway API 1.7.0 also installs an
+admission policy that rejects a return to 1.6 or older CRDs. Two behaviours differ from 3.7:
+
+- Each listener is isolated: a request is only handled by the routes of the listener that
+  best matches its host. A request whose host does not match the TLS server name of its
+  connection gets 421, which browsers retry on a new connection.
+- Traefik logs a warning for TLS options that also allow TLS 1.2 or a key exchange that is
+  not post-quantum. The local prototype keeps TLS 1.2, so the warning is expected.
+
 ## Static and live gates
 
 ```powershell

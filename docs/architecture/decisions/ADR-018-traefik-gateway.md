@@ -4,9 +4,9 @@ Status: implemented; live Kubernetes acceptance pending. Date: 2026-10-02.
 
 ## Decision
 
-Use Traefik 3.7.13 as one shared edge proxy: file-provider routing in Compose and
-Gateway API 1.6.2 standard-channel routing in Kubernetes. Wrap the pinned upstream
-Helm chart 41.6.1. Exact OCI/artifact/image digests are recorded in
+Use Traefik 3.8 as one shared edge proxy: file-provider routing in Compose and
+Gateway API 1.7.0 standard-channel routing in Kubernetes. Wrap the pinned upstream
+Helm chart 43.3.0. Exact versions and OCI/artifact/image digests are recorded in
 `deploy/gateway/provenance.json`; the dependency lock and chart archive are committed.
 
 The public UI host is `clinicflow.localhost`; the public bearer-token API host is
