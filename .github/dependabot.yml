@@ -85,6 +85,23 @@ updates:
         update-types: [version-update:semver-major]
     commit-message:
       prefix: "build(deps)"
+  # RabbitMQ runs the upstream image directly, so only Compose and the platform chart pin it. Dependabot updates
+  # Compose; image-pins.test.cjs keeps the pull request red until deploy/helm/platform/values.yaml matches.
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Europe/Lisbon
+    open-pull-requests-limit: 5
+    # Let new releases settle for a week before proposing them.
+    cooldown:
+      default-days: 7
+    ignore:
+      # Built from this repository.
+      - dependency-name: "clinicflow/*"
+    commit-message:
+      prefix: "build(deps)"
   - package-ecosystem: github-actions
     directories:
       - /
