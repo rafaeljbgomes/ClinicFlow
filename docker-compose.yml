@@ -96,7 +96,7 @@ services:
     restart: "no"
 
   rabbitmq:
-    image: rabbitmq:4.3.9-management-alpine@sha256:7718463a6cdede225a5a685b7e28d22d05136b677178ac6f77af9340d7c18a95
+    image: rabbitmq:4.4.0-management-alpine@sha256:5a0b568efe25b2f0f3bf22a63151aa78a74daea6bf821432010f776bc3050978
     env_file:
       - path: ./secrets/platform/rabbitmq.env
         required: false
@@ -118,7 +118,7 @@ services:
       retries: 5
 
   rabbitmq-bootstrap:
-    image: rabbitmq:4.3.9-management-alpine@sha256:7718463a6cdede225a5a685b7e28d22d05136b677178ac6f77af9340d7c18a95
+    image: rabbitmq:4.4.0-management-alpine@sha256:5a0b568efe25b2f0f3bf22a63151aa78a74daea6bf821432010f776bc3050978
     env_file:
       - path: ./secrets/platform/rabbitmq.env
         required: false
