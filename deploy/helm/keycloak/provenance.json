@@ -1,9 +1,9 @@
 {
   "keycloakxChart": "7.4.0",
-  "keycloak": "26.8.2",
+  "keycloak": "26.8.3",
   "chartRepository": "https://codecentric.github.io/helm-charts",
   "chartSource": "https://github.com/codecentric/helm-charts/releases/download/keycloakx-7.4.0/keycloakx-7.4.0.tgz",
-  "baseImage": "quay.io/keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3",
+  "baseImage": "quay.io/keycloak/keycloak:26.8.3@sha256:d4b6ba7b426d96b94d4b47d631d6eaa435c86a4857785491522aec92c51bc222",
   "artifacts": [
     {
       "path": "deploy/helm/keycloak/charts/keycloakx-7.4.0.tgz",

@@ -196,6 +196,13 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      # Like the composed-stack job, this one builds the service images and only reads the Maven cache (ADR-035).
+      - name: Set up toolchain
+        uses: ./.github/actions/setup
+        with:
+          maven-cache: system-images
+          maven-cache-save: "false"
+
       - name: Prepare security context
         run: node scripts/ci/security-policy.cjs prepare system
 
@@ -208,7 +215,7 @@ jobs:
       - name: ZAP scan of the composed stack
         timeout-minutes: 65
         shell: pwsh
-        run: ./scripts/ci/Invoke-Dast.ps1 -RunId $env:RUN_ID -FullScan:($env:DAST_FULL_SCAN -eq 'true')
+        run: ./scripts/ci/Invoke-Dast.ps1 -RunId $env:RUN_ID -FullScan:($env:DAST_FULL_SCAN -eq 'true') -MavenUserHome "$HOME/.m2"
 
       - name: Upload DAST evidence
         if: always()

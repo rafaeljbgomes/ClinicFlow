@@ -1,7 +1,15 @@
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$RunId, [switch]$FullScan, [switch]$SmokeOnly)
+param(
+    [Parameter(Mandatory)][string]$RunId,
+    [switch]$FullScan,
+    [switch]$SmokeOnly,
+
+    # Maven user home whose repository and wrapper the backend build stages mount, normally the runner's restored ~/.m2.
+    [string]$MavenUserHome
+)
 . (Join-Path $PSScriptRoot 'Security-Common.ps1')
 . (Join-Path $PSScriptRoot 'Compose-Project.ps1')
+. (Join-Path $PSScriptRoot 'Maven-Repository.ps1')
 $Project = ConvertTo-ComposeProjectName -RunId "$RunId-security"
 $Container = "$Project-zap"
 Set-IsolatedPorts -RunId "$RunId-security"
@@ -11,13 +19,20 @@ $env:DAST_COMPONENTS = if ($Context.fullSystem -or $FullScan) { 'patient-service
 $env:DAST_FULL_SCAN = $FullScan.IsPresent.ToString().ToLowerInvariant()
 $env:DAST_SMOKE_ONLY = $SmokeOnly.IsPresent.ToString().ToLowerInvariant()
 $Compose = @('compose','--file','docker-compose.yml','--file','docker-compose.ci.yml','--file','docker-compose.security.yml','--project-name',$Project,'--profile','security')
+$BuildCompose = $Compose
+$MavenContexts = Get-MavenBuildContexts -MavenUserHome $MavenUserHome
+$MavenOverride = $null
+if ($MavenContexts.Count) {
+    $MavenOverride = New-MavenComposeOverride -Contexts $MavenContexts -Directory ([IO.Path]::GetTempPath())
+    $BuildCompose += @('--file', $MavenOverride)
+}
 $Directory = Join-Path $SecurityReportRoot 'dast'
 New-Item -ItemType Directory -Force $Directory | Out-Null
 Push-Location $SecurityRoot
 try {
     # Per-service and platform administrator credentials (ADR-026); existing files are kept.
     & (Join-Path $SecurityRoot 'scripts/generate-dev-credentials.ps1')
-    Invoke-SecurityTool docker ($Compose + @('build','postgres','postgres-bootstrap','keycloak','gateway','patient-service','appointment-service','clinical-service','notification-service','frontend','zap'))
+    Invoke-SecurityTool docker ($BuildCompose + @('build','postgres','postgres-bootstrap','keycloak','gateway','patient-service','appointment-service','clinical-service','notification-service','frontend','zap'))
     Invoke-SecurityTool docker ($Compose + @('up','--detach','--no-build','keycloak','gateway','patient-service','appointment-service','clinical-service','notification-service','frontend'))
     foreach ($Service in @('patient-service','appointment-service','clinical-service','notification-service')) {
         $Deadline = [DateTimeOffset]::UtcNow.AddSeconds(240)
@@ -47,6 +62,7 @@ try {
     elseif ($LASTEXITCODE -ne 0) { throw 'ZAP did not produce a complete authenticated scan.' }
 }
 finally {
+    if ($MavenOverride) { Remove-Item -LiteralPath $MavenOverride -Force -ErrorAction SilentlyContinue }
     & (Join-Path $PSScriptRoot 'Stop-SecurityCompose.ps1') -RunId $RunId
     Pop-Location
 }

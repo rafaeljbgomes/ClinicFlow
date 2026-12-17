@@ -117,8 +117,9 @@ runs:
         } >> "$GITHUB_ENV"
         echo "Restored ${count} Maven repository files."
 
+    # Image jobs need it too: on a wrapper cache miss, this one retried download replaces one per service build.
     - name: Install the pinned Maven
-      if: inputs.java == 'true'
+      if: inputs.java == 'true' || inputs.maven-cache != ''
       shell: pwsh
       run: ./scripts/ci/Initialize-MavenWrapper.ps1
 
@@ -151,9 +152,21 @@ runs:
       # Security-Common.ps1 defaults TRIVY_CACHE_DIR to $RUNNER_TEMP/trivy-cache on GitHub runners.
       run: echo "date=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
 
-    - name: Restore the Trivy database
-      if: inputs.trivy-db == 'true'
+    # Only main saves the database, about 1 GB a day. Copies saved by pull requests filled the 10 GB limit and
+    # put the Maven caches at risk of eviction (ADR-035); pull requests restore main's and refresh it.
+    - name: Restore and save the Trivy database
+      if: inputs.trivy-db == 'true' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ${{ runner.temp }}/trivy-cache/db
+          ${{ runner.temp }}/trivy-cache/java-db
+        key: trivy-db-${{ steps.trivy-date.outputs.date }}
+        restore-keys: trivy-db-
+
+    - name: Restore the Trivy database
+      if: inputs.trivy-db == 'true' && (github.ref != 'refs/heads/main' || github.event_name == 'pull_request')
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: |
           ${{ runner.temp }}/trivy-cache/db
