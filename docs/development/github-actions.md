@@ -75,6 +75,9 @@ and nightly. Run it locally before merging behaviour-heavy domain changes:
   scanner are installed by `Install-CiTools.ps1` from `.ci/tools.json`.
   Each download is verified against its SHA-256 before extraction and cached by
   manifest hash. Update a tool by changing its version and checksum together.
+- The images built here upgrade all their Alpine packages on every build, so a
+  published OS fix reaches the next run without a commit
+  ([ADR-036](../architecture/decisions/ADR-036-os-package-upgrades-in-images.md)).
 - Third-party actions are pinned to full commit SHAs. Dependabot proposes
   grouped updates weekly after a seven-day cooldown. Security updates skip the
   cooldown. Minor and patch PRs merge automatically once the required checks

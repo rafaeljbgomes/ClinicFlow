@@ -45,14 +45,16 @@ caches (#172).
   throttled it for minutes during the change, so it must not depend on Central.
   The setup action then runs `Initialize-MavenWrapper.ps1`, which returns at
   once when the distribution is present and otherwise retries the wrapper's
-  download five times.
+  download for about seven minutes. Image jobs run it too, so a cache miss costs
+  one download instead of one per service image.
 - **Seeding.** When no scoped entry exists yet, a job first restores the
   repository `setup-java` saved for the same POMs. Pull requests and the first
   `main` runs after the switch therefore start warm. Once scoped entries exist
   the old entry is no longer restored, and the cleanup below removes it.
 - **Only `main` saves.** Pushes, scheduled and manual runs on `main` save. Pull
   requests restore only, so they cannot fill the cache or change what `main`
-  restores.
+  restores. The same applies to the daily Trivy database: by 2026-12-17
+  copies saved by pull requests had brought the cache back to 10 GB.
 - **Image builds reuse the runner's repository.** The backend Dockerfiles build
   with `./mvnw`, the same pinned Maven as the test jobs, instead of the build
   image's Maven 3.9. Maven 3.10's resolver records each artifact's origin as
@@ -61,8 +63,8 @@ caches (#172).
   two named build contexts, `maven-repository` and `maven-wrapper`, over
   `/root/.m2`. Their defaults are empty `scratch` stages, so a plain
   `docker build` or `docker compose build` downloads everything as before. CI
-  passes the restored `~/.m2` to `Build-ComponentImage.ps1` and
-  `Build-Images.ps1`, which hand both directories to `docker build
+  passes the restored `~/.m2` to `Build-ComponentImage.ps1`,
+  `Build-Images.ps1` and `Invoke-Dast.ps1`, which hand both directories to `docker build
   --build-context` or to a temporary Compose override. The mounts are writable
   but discarded, so nothing from them reaches the image and an image build never
   changes the cache. These jobs restore and never save. With both contexts the
