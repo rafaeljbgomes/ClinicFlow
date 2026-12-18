@@ -1,24 +1,24 @@
 {
-  "gatewayApi": "1.6.2",
+  "gatewayApi": "1.7.0",
   "channel": "standard",
-  "traefikChart": "41.6.1",
-  "traefikProxy": "3.7.17",
-  "image": "traefik:v3.7.17@sha256:f4bb143d1135a579b630ed491e17ec50f6f7c9c6a30585ff3d385471d2a86f5a",
+  "traefikChart": "43.3.0",
+  "traefikProxy": "3.8.3",
+  "image": "traefik:v3.8.3@sha256:f64656aa6d46c0df3d5fe4640a87de20272bcda164babfb6c4e61b523dfc8ef4",
   "chartOci": "oci://ghcr.io/traefik/helm/traefik",
-  "chartOciDigest": "sha256:29ac8528d15084bef88c0369e1e678138466a3c880b4df399ee964359712e1db",
-  "gatewayApiSource": "https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.6.2/standard-install.yaml",
+  "chartOciDigest": "sha256:ca730af0458d30a9a453eec0a75f6e344058652c755a05e95b59e4f3151206b6",
+  "gatewayApiSource": "https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.7.0/standard-install.yaml",
   "artifacts": [
     {
-      "path": "deploy/gateway/crds/gateway-api-1.6.2.yaml",
-      "sha256": "faede450fa178126aba41337737b97d351ebe87d93c910237ce1e072d1ca40d9"
+      "path": "deploy/gateway/crds/gateway-api-1.7.0.yaml",
+      "sha256": "4e2602c4cbe1afbc394d86f4ac6522e1a5263b01133bba1e40a6d1a549e753a1"
     },
     {
-      "path": "deploy/gateway/crds/traefik-41.6.1.yaml",
-      "sha256": "957f3a8373ad9df1e077503b7b3b489a502a90c0dbabaaa379fed767031b8571"
+      "path": "deploy/gateway/crds/traefik-43.3.0.yaml",
+      "sha256": "0cfcd8c526bcbd864ad18788b00df238bbce38f30e432a43f321220c9c0c4c93"
     },
     {
-      "path": "deploy/helm/gateway-controller/charts/traefik-41.6.1.tgz",
-      "sha256": "cc37dd82316434efa061f2341568fa2447cdb97a2ed07a904f951d1e1b10d4ff"
+      "path": "deploy/helm/gateway-controller/charts/traefik-43.3.0.tgz",
+      "sha256": "2db6441a101ed141b67e6924a87da86bcfbbaa5bdc8849b9c33d81f3a1022dc8"
     }
   ]
 }

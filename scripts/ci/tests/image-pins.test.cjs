@@ -16,6 +16,30 @@ test('Compose and the platform chart pin the same RabbitMQ image', () => {
   assert.equal(pins.size, 1, [...pins].join(' differs from '));
 });
 
+test('Compose, the controller chart and the provenance record pin the same Traefik image', () => {
+  const [, version, digest] = read('deploy/gateway/Dockerfile').match(/^FROM traefik:v(\S+)@(sha256:[0-9a-f]{64})/);
+  const values = read('deploy/helm/gateway-controller/values.yaml');
+  const provenance = JSON.parse(read('deploy/gateway/provenance.json'));
+
+  const pins = {
+    chartAppVersion: read('deploy/helm/gateway-controller/Chart.yaml').match(/^appVersion: "(.+)"/m)[1],
+    chartVersionOverride: values.match(/versionOverride: v(\S+)/)[1],
+    chartTag: values.match(/tag: v(\S+)/)[1],
+    chartDigest: values.match(/digest: (\S+)/)[1],
+    provenanceProxy: provenance.traefikProxy,
+    provenanceImage: provenance.image
+  };
+
+  assert.deepEqual(pins, {
+    chartAppVersion: version,
+    chartVersionOverride: version,
+    chartTag: version,
+    chartDigest: digest,
+    provenanceProxy: version,
+    provenanceImage: `traefik:v${version}@${digest}`
+  });
+});
+
 for (const directory of alpineImages) test('image upgrades every OS package: ' + directory, () => {
   const dockerfile = read(directory + '/Dockerfile').replace(/\\\r?\n\s*/g, ' ');
 

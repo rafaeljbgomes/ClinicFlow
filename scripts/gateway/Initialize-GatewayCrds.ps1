@@ -9,7 +9,7 @@ foreach ($Artifact in $Provenance.artifacts) {
     $Path = Join-Path $Root $Artifact.path
     if ((Get-FileHash $Path -Algorithm SHA256).Hash.ToLowerInvariant() -ne $Artifact.sha256) { throw "Artifact checksum mismatch: $Path" }
 }
-foreach ($Definition in @(@{File='gateway-api-1.6.2.yaml';Version='1.6.2'},@{File='traefik-41.6.1.yaml';Version='41.6.1'})) {
+foreach ($Definition in @(@{File='gateway-api-1.7.0.yaml';Version='1.7.0'},@{File='traefik-43.3.0.yaml';Version='43.3.0'})) {
     $Path = Join-Path $Root "deploy/gateway/crds/$($Definition.File)"
     $Names = @((Get-Content $Path -Raw) -split '(?m)^---\s*$' | Where-Object { $_ -match '(?m)^kind: CustomResourceDefinition$' } | ForEach-Object { [regex]::Match($_,'(?m)^  name: (.+)$').Groups[1].Value })
     foreach ($Name in $Names) {

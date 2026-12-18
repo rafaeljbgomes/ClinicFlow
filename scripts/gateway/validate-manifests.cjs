@@ -23,7 +23,7 @@ function closeObjects(schema) {
     if (Array.isArray(value)) value.forEach(closeObjects); else closeObjects(value);
   }
 }
-for (const file of ['deploy/gateway/crds/gateway-api-1.6.2.yaml','deploy/gateway/crds/traefik-41.6.1.yaml']) {
+for (const file of ['deploy/gateway/crds/gateway-api-1.7.0.yaml','deploy/gateway/crds/traefik-43.3.0.yaml']) {
   for (const crd of documents(file).filter(d => d.kind === 'CustomResourceDefinition')) {
     for (const version of crd.spec.versions.filter(v => v.served)) {
       const schema = structuredClone(version.schema.openAPIV3Schema);
