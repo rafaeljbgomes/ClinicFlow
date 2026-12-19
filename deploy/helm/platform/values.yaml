@@ -36,7 +36,7 @@ postgres:
 
 rabbitmq:
   name: rabbitmq
-  image: rabbitmq:4.3.9-management-alpine@sha256:7718463a6cdede225a5a685b7e28d22d05136b677178ac6f77af9340d7c18a95
+  image: rabbitmq:4.4.2-management-alpine@sha256:edcee80e7b2a6c010fcd8b243e3b70b92fa1f2785abcaac73d54cee3f2028d3b
   # Administrator login, used only by RabbitMQ itself and the platform bootstrap (ADR-026).
   # Set password, or existingSecret naming a Secret with RABBITMQ_DEFAULT_USER and RABBITMQ_DEFAULT_PASS.
   username: clinicflow
