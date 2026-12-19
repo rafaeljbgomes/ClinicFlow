@@ -32,7 +32,7 @@ class RabbitConfigIT {
     @Container
     static final RabbitMQContainer RABBITMQ =
             new RabbitMQContainer(org.testcontainers.utility.DockerImageName
-                    .parse("rabbitmq:4.3.4-management-alpine@sha256:44bf7eb50fe1765885659e49ccfdc775f8e531964d979321aee380a071f49f94")
+                    .parse("rabbitmq:4.4.2-management-alpine@sha256:edcee80e7b2a6c010fcd8b243e3b70b92fa1f2785abcaac73d54cee3f2028d3b")
                     .asCompatibleSubstituteFor("rabbitmq"));
 
     private static CachingConnectionFactory connectionFactory;
