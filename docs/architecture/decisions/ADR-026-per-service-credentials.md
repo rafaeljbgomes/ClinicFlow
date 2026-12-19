@@ -65,8 +65,9 @@ close both holes. On `therapy.events.exchange` and `therapy.events.dlx`:
 | notification-service | `notification.failed`, to the DLX only | `patient.created`, `appointment.scheduled`, `.rescheduled`, `.cancelled`, and `notification.failed` for its DLQ |
 
 The consumers publish no events. They need their own `*.failed` key because,
-since 4.3.8, RabbitMQ refuses to declare a queue whose dead-letter exchange is a
-topic exchange unless the user may write that queue's dead-letter routing key.
+since 4.3.8 and 4.4.1, RabbitMQ refuses to declare a queue whose dead-letter
+exchange is a topic exchange unless the user may write that queue's dead-letter
+routing key.
 Their exchange-level write pattern covers `therapy.events.dlx` but not
 `therapy.events.exchange`, so the key is usable on the DLX only.
 
@@ -135,6 +136,9 @@ Rotation:
   `service-identities.conf` with the code change. Otherwise the broker refuses
   the publish or the binding, and the service fails at startup or when it
   publishes. The list is the contract of who may send and receive which event.
+  Since RabbitMQ 4.4.2, a bootstrap run that changes a user's permissions
+  closes that user's open connections, and the service reconnects with the new
+  ones. A run that re-applies the same permissions closes nothing.
 - The runtime role can still read every table in its own database, including
   `flyway_schema_history`. Its write privileges on that table are revoked from
   the second bootstrap run onwards, because the table does not exist before the
