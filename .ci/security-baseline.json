@@ -168,6 +168,30 @@
       "issue": "https://github.com/rafaeljbgomes/ClinicFlow/issues/185",
       "reviewedAt": "2026-12-19",
       "expiresAt": "2027-01-02"
+    },
+    {
+      "component": "platform",
+      "target": "keycloak",
+      "id": "CVE-2026-154739",
+      "package": "sqlite-libs",
+      "version": "3.34.1-12.el9_9",
+      "owner": "rafaeljbgomes",
+      "reason": "No fixed build exists: Red Hat lists sqlite in RHEL 9 as affected with no fixed package, so no quay.io/keycloak/keycloak:26.8.3 rebuild can ship one; Keycloak uses PostgreSQL and nothing reaches SQLite FTS5; local synthetic-data identity provider only.",
+      "issue": "https://github.com/rafaeljbgomes/ClinicFlow/issues/188",
+      "reviewedAt": "2026-12-19",
+      "expiresAt": "2027-01-16"
+    },
+    {
+      "component": "platform",
+      "target": "keycloak",
+      "id": "CVE-2026-154740",
+      "package": "sqlite-libs",
+      "version": "3.34.1-12.el9_9",
+      "owner": "rafaeljbgomes",
+      "reason": "No fixed build exists: Red Hat lists sqlite in RHEL 9 as affected with no fixed package, so no quay.io/keycloak/keycloak:26.8.3 rebuild can ship one; Keycloak uses PostgreSQL and nothing reaches SQLite FTS5; local synthetic-data identity provider only.",
+      "issue": "https://github.com/rafaeljbgomes/ClinicFlow/issues/188",
+      "reviewedAt": "2026-12-19",
+      "expiresAt": "2027-01-16"
     }
   ]
 }
