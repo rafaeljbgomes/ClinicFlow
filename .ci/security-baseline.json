@@ -135,6 +135,42 @@
     },
     {
       "component": "platform",
+      "target": "rabbitmq",
+      "id": "CVE-2026-124747",
+      "package": "busybox",
+      "version": "1.38.0-r9",
+      "owner": "rafaeljbgomes",
+      "reason": "No fixed upstream image yet: Alpine 3.25 ships busybox 1.38.0-r12 and later, but rabbitmq 4.3.9 and the newest 4.4.2 management-alpine images, built on alpine:3.25.1 before the fix, still carry 1.38.0-r9; local synthetic-data broker only.",
+      "issue": "https://github.com/rafaeljbgomes/ClinicFlow/issues/185",
+      "reviewedAt": "2026-12-19",
+      "expiresAt": "2027-01-02"
+    },
+    {
+      "component": "platform",
+      "target": "rabbitmq",
+      "id": "CVE-2026-124747",
+      "package": "busybox-binsh",
+      "version": "1.38.0-r9",
+      "owner": "rafaeljbgomes",
+      "reason": "No fixed upstream image yet: Alpine 3.25 ships busybox 1.38.0-r12 and later, but rabbitmq 4.3.9 and the newest 4.4.2 management-alpine images, built on alpine:3.25.1 before the fix, still carry 1.38.0-r9; local synthetic-data broker only.",
+      "issue": "https://github.com/rafaeljbgomes/ClinicFlow/issues/185",
+      "reviewedAt": "2026-12-19",
+      "expiresAt": "2027-01-02"
+    },
+    {
+      "component": "platform",
+      "target": "rabbitmq",
+      "id": "CVE-2026-124747",
+      "package": "ssl_client",
+      "version": "1.38.0-r9",
+      "owner": "rafaeljbgomes",
+      "reason": "No fixed upstream image yet: Alpine 3.25 ships busybox 1.38.0-r12 and later, but rabbitmq 4.3.9 and the newest 4.4.2 management-alpine images, built on alpine:3.25.1 before the fix, still carry 1.38.0-r9; local synthetic-data broker only.",
+      "issue": "https://github.com/rafaeljbgomes/ClinicFlow/issues/185",
+      "reviewedAt": "2026-12-19",
+      "expiresAt": "2027-01-02"
+    },
+    {
+      "component": "platform",
       "target": "keycloak",
       "id": "CVE-2026-154739",
       "package": "sqlite-libs",
