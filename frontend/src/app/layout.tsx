@@ -29,8 +29,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en-GB" className="h-full antialiased" suppressHydrationWarning>
-      <body className={`${instrumentSans.variable} ${instrumentSerif.variable} min-h-full flex flex-col`}>
+    <html
+      lang="en-GB"
+      className={`${instrumentSans.variable} ${instrumentSerif.variable} h-full antialiased`}
+      suppressHydrationWarning
+    >
+      <body className="min-h-full flex flex-col">
         <ThemeProvider>
           <TooltipProvider>
             {children}

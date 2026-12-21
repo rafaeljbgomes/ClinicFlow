@@ -25,25 +25,25 @@
 :root {
     --cf-font-sans: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
     --cf-font-display: "Instrument Serif", Georgia, serif;
-    --cf-surface: #f4f3ee;
+    --cf-surface: #ffffff;
     --cf-card: #ffffff;
-    --cf-foreground: #171b19;
-    --cf-muted: #eeefeb;
-    --cf-muted-foreground: #5c665f;
-    --cf-primary: #174b3a;
-    --cf-primary-hover: #2b5c4c;
+    --cf-foreground: #18181b;
+    --cf-muted: #f4f4f5;
+    --cf-muted-foreground: #52525b;
+    --cf-primary: #18181b;
+    --cf-primary-hover: #3f3f46;
     --cf-primary-foreground: #ffffff;
-    --cf-secondary: #e4efe9;
-    --cf-border: #d8ddd9;
-    --cf-ring: #2a765b;
-    --cf-danger-bg: #f9e7e4;
-    --cf-danger-fg: #a33228;
-    --cf-warning-bg: #f6eddf;
-    --cf-warning-fg: #8b5a20;
-    --cf-success-bg: #e4efe9;
-    --cf-success-fg: #215b47;
-    --cf-info-bg: #e8eef5;
-    --cf-info-fg: #426481;
+    --cf-secondary: #f4f4f5;
+    --cf-border: #e4e4e7;
+    --cf-ring: #18181b;
+    --cf-danger-bg: #fef3f2;
+    --cf-danger-fg: #b42318;
+    --cf-warning-bg: #fffaeb;
+    --cf-warning-fg: #93370d;
+    --cf-success-bg: #ecfdf3;
+    --cf-success-fg: #067647;
+    --cf-info-bg: #eff8ff;
+    --cf-info-fg: #175cd3;
     --cf-radius-control: 0.75rem;
     --cf-radius-card: 20px;
     --cf-radius-panel: 28px;
@@ -126,7 +126,7 @@
     border-radius: var(--cf-radius-panel);
     background: var(--cf-primary);
     color: var(--cf-primary-foreground);
-    box-shadow: 0 20px 60px rgb(23 75 58 / 20%);
+    box-shadow: 0 20px 60px rgb(24 24 27 / 20%);
 }
 
 .cf-brand {
@@ -216,10 +216,10 @@
     margin: 0;
     padding-block: 2rem;
     overflow: hidden;
-    border: 1px solid rgb(216 221 217 / 70%);
+    border: 1px solid rgb(228 228 231 / 70%);
     border-radius: var(--cf-radius-card);
     background: var(--cf-card);
-    box-shadow: 0 20px 48px rgb(23 27 25 / 8%);
+    box-shadow: 0 20px 48px rgb(24 24 27 / 8%);
 }
 
 /* A footer band closes the card flush with its bottom edge, as the app's card footer does. */
@@ -303,7 +303,7 @@
     margin: 1.5rem -1.5rem 0;
     padding: 1.25rem 1.5rem;
     border-top: 1px solid var(--cf-border);
-    background: rgb(238 239 235 / 45%);
+    background: rgb(244 244 245 / 45%);
     text-align: start;
     font-size: 0.875rem;
     color: var(--cf-muted-foreground);
@@ -397,7 +397,7 @@
 
 .login-pf .pf-v5-c-form-control:not(input, select, textarea):hover,
 .login-pf .pf-v5-c-input-group:has(> .pf-v5-c-input-group__item > .pf-v5-c-form-control):hover {
-    border-color: rgb(23 75 58 / 35%);
+    border-color: rgb(24 24 27 / 35%);
 }
 
 .login-pf .pf-v5-c-form-control:not(input, select, textarea):focus-within,
@@ -419,7 +419,7 @@
 .login-pf .pf-v5-c-form-control:not(input, select, textarea):is(.pf-m-error, :has(> [aria-invalid="true"])),
 .login-pf .pf-v5-c-input-group:has(> .pf-v5-c-input-group__item > .pf-v5-c-form-control):has([aria-invalid="true"]) {
     border-color: var(--cf-danger-fg);
-    box-shadow: 0 0 0 3px rgb(163 50 40 / 15%);
+    box-shadow: 0 0 0 3px rgb(180 35 24 / 15%);
 }
 
 .login-pf .pf-v5-c-input-group .pf-v5-c-form-control:is(.pf-m-error, :has(> [aria-invalid="true"])) {
@@ -452,15 +452,15 @@
     --pf-v5-c-button--m-secondary--BackgroundColor: var(--cf-card);
     --pf-v5-c-button--m-secondary--Color: var(--cf-foreground);
     --pf-v5-c-button--m-secondary--after--BorderColor: var(--cf-border);
-    --pf-v5-c-button--m-secondary--hover--BackgroundColor: rgb(228 239 233 / 45%);
+    --pf-v5-c-button--m-secondary--hover--BackgroundColor: rgb(244 244 245 / 45%);
     --pf-v5-c-button--m-secondary--hover--Color: var(--cf-foreground);
-    --pf-v5-c-button--m-secondary--hover--after--BorderColor: rgb(23 75 58 / 30%);
-    --pf-v5-c-button--m-secondary--focus--BackgroundColor: rgb(228 239 233 / 45%);
+    --pf-v5-c-button--m-secondary--hover--after--BorderColor: rgb(24 24 27 / 30%);
+    --pf-v5-c-button--m-secondary--focus--BackgroundColor: rgb(244 244 245 / 45%);
     --pf-v5-c-button--m-secondary--focus--Color: var(--cf-foreground);
     --pf-v5-c-button--m-secondary--focus--after--BorderColor: var(--cf-ring);
     --pf-v5-c-button--m-secondary--active--BackgroundColor: var(--cf-secondary);
     --pf-v5-c-button--m-secondary--active--Color: var(--cf-foreground);
-    --pf-v5-c-button--m-secondary--active--after--BorderColor: rgb(23 75 58 / 30%);
+    --pf-v5-c-button--m-secondary--active--after--BorderColor: rgb(24 24 27 / 30%);
     --pf-v5-c-button--m-link--Color: var(--cf-primary);
     --pf-v5-c-button--m-link--hover--Color: var(--cf-ring);
     --pf-v5-c-button--hover--after--BorderWidth: 1px;
@@ -474,7 +474,7 @@
 }
 
 .login-pf .pf-v5-c-button.pf-m-primary {
-    box-shadow: 0 4px 12px rgb(23 75 58 / 18%);
+    box-shadow: 0 4px 12px rgb(24 24 27 / 18%);
 }
 
 .login-pf .pf-v5-c-button:is(.pf-m-primary, .pf-m-secondary):focus-visible {
@@ -505,14 +505,14 @@
     --pf-v5-c-alert--m-inline--m-danger--BackgroundColor: var(--cf-danger-bg);
     --pf-v5-c-alert--m-danger__title--Color: var(--cf-danger-fg);
     --pf-v5-c-alert--m-danger__icon--Color: var(--cf-danger-fg);
-    border-color: rgb(163 50 40 / 25%);
+    border-color: rgb(180 35 24 / 25%);
 }
 
 .login-pf .pf-v5-c-alert.pf-m-warning {
     --pf-v5-c-alert--m-inline--m-warning--BackgroundColor: var(--cf-warning-bg);
     --pf-v5-c-alert--m-warning__title--Color: var(--cf-warning-fg);
     --pf-v5-c-alert--m-warning__icon--Color: var(--cf-warning-fg);
-    border-color: rgb(139 90 32 / 25%);
+    border-color: rgb(147 55 13 / 25%);
 }
 
 .login-pf .pf-v5-c-alert.pf-m-success {
