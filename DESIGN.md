@@ -1,179 +1,115 @@
----
-name: Aetheris Clinical
-colors:
-  surface: '#f9f9f9'
-  surface-dim: '#dadada'
-  surface-bright: '#f9f9f9'
-  surface-container-lowest: '#ffffff'
-  surface-container-low: '#f3f3f4'
-  surface-container: '#eeeeee'
-  surface-container-high: '#e8e8e8'
-  surface-container-highest: '#e2e2e2'
-  on-surface: '#1a1c1c'
-  on-surface-variant: '#45464d'
-  inverse-surface: '#2f3131'
-  inverse-on-surface: '#f0f1f1'
-  outline: '#76777d'
-  outline-variant: '#c6c6cd'
-  surface-tint: '#565e74'
-  primary: '#000000'
-  on-primary: '#ffffff'
-  primary-container: '#131b2e'
-  on-primary-container: '#7c839b'
-  inverse-primary: '#bec6e0'
-  secondary: '#505f76'
-  on-secondary: '#ffffff'
-  secondary-container: '#d0e1fb'
-  on-secondary-container: '#54647a'
-  tertiary: '#000000'
-  on-tertiary: '#ffffff'
-  tertiary-container: '#191c1e'
-  on-tertiary-container: '#818486'
-  error: '#ba1a1a'
-  on-error: '#ffffff'
-  error-container: '#ffdad6'
-  on-error-container: '#93000a'
-  primary-fixed: '#dae2fd'
-  primary-fixed-dim: '#bec6e0'
-  on-primary-fixed: '#131b2e'
-  on-primary-fixed-variant: '#3f465c'
-  secondary-fixed: '#d3e4fe'
-  secondary-fixed-dim: '#b7c8e1'
-  on-secondary-fixed: '#0b1c30'
-  on-secondary-fixed-variant: '#38485d'
-  tertiary-fixed: '#e0e3e5'
-  tertiary-fixed-dim: '#c4c7c9'
-  on-tertiary-fixed: '#191c1e'
-  on-tertiary-fixed-variant: '#444749'
-  background: '#f9f9f9'
-  on-background: '#1a1c1c'
-  surface-variant: '#e2e2e2'
-typography:
-  display-lg:
-    fontFamily: Manrope
-    fontSize: 48px
-    fontWeight: '800'
-    lineHeight: '1.1'
-    letterSpacing: -0.04em
-  headline-lg:
-    fontFamily: Manrope
-    fontSize: 32px
-    fontWeight: '700'
-    lineHeight: '1.2'
-    letterSpacing: -0.02em
-  headline-md:
-    fontFamily: Manrope
-    fontSize: 24px
-    fontWeight: '600'
-    lineHeight: '1.3'
-    letterSpacing: -0.01em
-  body-lg:
-    fontFamily: Manrope
-    fontSize: 18px
-    fontWeight: '400'
-    lineHeight: '1.6'
-    letterSpacing: 0.01em
-  body-md:
-    fontFamily: Manrope
-    fontSize: 16px
-    fontWeight: '400'
-    lineHeight: '1.5'
-    letterSpacing: 0.01em
-  label-caps:
-    fontFamily: Manrope
-    fontSize: 12px
-    fontWeight: '700'
-    lineHeight: '1'
-    letterSpacing: 0.1em
-rounded:
-  sm: 0.25rem
-  DEFAULT: 0.5rem
-  md: 0.75rem
-  lg: 1rem
-  xl: 1.5rem
-  full: 9999px
-spacing:
-  container-padding: 40px
-  section-gap: 64px
-  card-gap: 24px
-  stack-sm: 8px
-  stack-md: 16px
-  stack-lg: 32px
----
+# ClinicFlow design
 
-## Brand & Style
+Decisions for ClinicFlow's interface. The code (`frontend/src/app/globals.css` and `frontend/src/components/ui/`)
+is the source of truth for values; this file records what was chosen and why. It replaces the earlier
+"Aetheris Clinical" document, which described Manrope and glassmorphism the code never used.
 
-This design system embodies a "future-clinical" aesthetic—a precise, high-end environment that balances the sterility of advanced technology with the warmth of premium hospitality. It is designed for high-stakes environments where clarity and data density must coexist with a sense of calm and order.
+Status: approved 2026-12-21 and built for `/dashboard` (page, shell and global tokens). Other dashboard pages
+inherit the tokens and get their own layout pass later. The sign-in and registration pages (and the Keycloak login
+theme's layout) still use Instrument Serif for their display line until their own pass; the Keycloak theme's
+colours already follow these tokens (`scripts/ci/tests/keycloak-theme.test.cjs`).
 
-The visual narrative is driven by **Neo-Glassmorphism** and **Extreme Minimalism**. It utilizes translucent layers to manage depth without heavy shadows, relying on light refraction and 1px edge highlights to define structure. The emotional response is one of absolute confidence, serenity, and cutting-edge intelligence.
+## Mode
+Product / technical, in the spirit of Linear: dense, plain rows, clear actions, few boxes. A working tool for a
+psychologist running a clinical day. Light and dark both supported.
 
-**Key Stylistic Pillars:**
-- **Purity:** Stark white surfaces paired with subtle light-grey washes.
-- **Transparency:** Multi-layered blurred backdrops that suggest depth and continuity.
-- **Precision:** Perfect geometric alignment and generous, rhythmic whitespace.
+Departures from Rafael's taste defaults:
+- Denser than "airy": working screens need to show a day's sessions without scrolling.
+- No imagery: the data is synthetic, and there is no real photography for a clinical tool.
 
-## Colors
+## Type
+- One family: **Instrument Sans** (already loaded). Instrument Serif is removed: a serif display title on a
+  tool screen read as decoration, not hierarchy.
+- Scale (px / line height / weight):
 
-The palette is intentionally restrained to maintain a "clinical but warm" atmosphere. 
+  | Role | Size | Line height | Weight |
+  | --- | --- | --- | --- |
+  | Page title | 24 | 1.25 | 600 |
+  | Lead (next session time) | 30 | 1.1 | 600, tabular |
+  | Section title | 15 | 1.4 | 600 |
+  | Body | 15 | 1.5 | 400 |
+  | Secondary | 13 | 1.45 | 400 |
+  | Small (badges, captions) | 12 | 1.35 | 500 |
 
-- **Primary & Neutral:** We use a high-contrast relationship between a deep Slate/Black (`#0F172A`) for typography and absolute White (`#FFFFFF`) for base surfaces.
-- **Translucency:** Surfaces utilize a 60% opacity white overlay with a `24px` backdrop blur. This creates the "glass" effect that defines the system.
-- **Highlights:** 1px solid borders using `glass_stroke` are applied to the top and left edges of cards to simulate light catching on glass.
-- **Functional Accents:** A single clinical blue (`#38BDF8`) is reserved for critical status indicators or primary action highlights, used sparingly to maintain the monochrome prestige.
+- Weights 400, 500 and 600 only. Sentence case everywhere; no uppercase tracked labels.
+- Tabular numbers for times, dates and counts.
 
-## Typography
+## Colour
+Neutrals carry the screen; colour only marks state, and status always has a text label too.
 
-Typography is used as a structural element. By utilizing **Manrope**, we achieve a modern, geometric feel that remains highly legible.
+| Token | Light | Dark | Use |
+| --- | --- | --- | --- |
+| `background` | `#ffffff` | `#0f0f10` | Page |
+| `surface-subtle` | `#fafafa` | `#161618` | Sidebar, hover rows |
+| `muted` | `#f4f4f5` | `#1f1f22` | Quiet fills |
+| `border` | `#e4e4e7` | `#2a2a2e` | Hairlines, panel edges |
+| `foreground` | `#18181b` | `#fafafa` | Text |
+| `muted-foreground` | `#52525b` | `#a1a1aa` | Secondary text |
+| `primary` | `#18181b` | `#fafafa` | Primary action (the active nav item uses `muted` fill and full-strength text) |
+| `ring` | `#18181b` | `#fafafa` | Focus outline |
 
-- **Headlines:** Set with aggressive negative letter spacing to feel "locked" and authoritative.
-- **Body Text:** Increased line height (1.6x) and slight tracking (0.01em) to ensure "airiness" and reduce cognitive load during long reading sessions.
-- **Metadata:** Small caps with generous tracking (0.1em) are used for labels and secondary data points to create a technical, "instrumentation" look.
+Status pairs (foreground on background, used in badges and attention items):
 
-## Layout & Spacing
+| Tone | Light fg / bg | Dark fg / bg |
+| --- | --- | --- |
+| Danger | `#b42318` / `#fef3f2` | `#fda29b` / `#3a1714` |
+| Warning | `#93370d` / `#fffaeb` | `#fec84b` / `#36260b` |
+| Info | `#175cd3` / `#eff8ff` | `#84caff` / `#102a4c` |
+| Success | `#067647` / `#ecfdf3` | `#75e0a7` / `#0d2b1d` |
 
-This design system employs a **Fixed Grid** philosophy with extreme internal margins. 
+Every pair must reach 4.5:1 for text; check during the build and adjust values, not the rule.
+The forest green (`#174b3a`), cream ground (`#f4f3ee`) and the misnamed `clinical-blue` token are retired.
 
-- **The Macro Layout:** Content is centered in a 1440px container with 40px outer safe zones.
-- **The Rhythm:** We use a base-8 spacing scale, but emphasize the larger increments (32px, 64px) to create the "extreme whitespace" requested. 
-- **The Breath:** Every major section must be separated by at least 64px. Elements within cards should never be closer than 24px to the card edge, ensuring the content feels like it is "floating" within its container.
+## Spacing
+4 px base: 4, 8, 12, 16, 24, 32, 48. Page padding 24 (16 below 640 px); 32 between page sections; 12–16
+inside rows. Related items sit closer than unrelated ones.
 
-## Elevation & Depth
+## Shape (radius by role)
+- Controls (button, input, select): 8 px. Controls are 36 px high (32 px for `sm`, 40 px for `lg`), so forms
+  align and controls stay quiet next to the content. Inputs keep 16 px text below 768 px so iOS does not zoom.
+- Empty, loading and error states are one line of muted text under the section's hairline, not a padded box with a
+  button; only the next-session slot keeps its panel.
+- Badges: 6 px.
+- Panels: 12 px.
+- Overlays (menu, popover, dialog, sheet): 12 px.
+- Avatars: full circle (account menu only).
 
-Depth is conveyed through **Z-axis Layering** rather than traditional drop shadows.
+## Elevation
+Panels use a 1 px border and no shadow. Shadows only for real elevation: menus, popovers, dialogs and sheets.
+No tinted shadows on buttons or nav items.
 
-- **Level 0 (Base):** A subtle gradient or a high-quality environmental background image.
-- **Level 1 (Main Canvas):** A large, 32px rounded container with a deep backdrop blur (40px) and a semi-transparent white fill (80% opacity).
-- **Level 2 (Interactive Elements):** Cards and buttons sit on Level 1. They use 1px "inner-glow" borders (`rgba(255,255,255,0.5)`) and ultra-soft, low-opacity shadows (`rgba(0,0,0,0.02)`) to lift slightly from the canvas.
-- **Interactions:** Upon hover, elements should increase their backdrop blur intensity rather than increasing shadow spread.
+## Motion
+120–160 ms ease-out for hover, press, focus and state changes. No entrance or scroll animation.
+`prefers-reduced-motion` stays respected.
 
-## Shapes
+## Key components
+- **Button:** primary is near-black on white (inverted in dark); outline and ghost for the rest. Icons only on
+  icon-only buttons and where they help scanning (navigation), not on every labelled button.
+- **List row:** minimum 44 px high, hairline dividers, no per-row avatar or icon tile; the whole row is the link
+  when it opens one thing.
+- **Status badge:** 12 px text, 6 px radius, tinted pair from the status table. Shown only when the state is not
+  the normal one (e.g. "Rescheduled", "Pending", "Failed"; not "Scheduled" on an upcoming list).
+- **Panel:** one style (border, 12 px radius, no shadow). No nested panels; no "tones".
 
-The shape language is characterized by **Hyper-Smooth Geometry**. 
+## Dashboard (`/dashboard`, psychologist "Today")
+Single most important element: **the next session**.
 
-- **Large Containers:** Cards and primary dashboard modules use a 32px radius. This "squircle-adjacent" roundness softens the clinical palette and feels friendlier to the touch.
-- **Small Elements:** Buttons and tags use a 14px radius, providing enough curvature to feel consistent with the cards without appearing fully "pill-shaped," maintaining a professional edge.
-- **Consistency:** All nested elements must follow a "concentric radius" rule where inner radii are smaller than outer radii to maintain visual harmony.
-
-## Components
-
-### Buttons
-- **Primary:** Solid `#0F172A` with white text. No shadow, 14px radius.
-- **Glass:** 20% white overlay, 20px blur, 1px white stroke. 
-- **Interaction:** Smooth 200ms transition. On hover, glass buttons increase opacity to 30%.
-
-### Cards
-- **Structure:** 32px padding, 32px radius.
-- **Header:** Labels in `label-caps` style, secondary data in `body-md`.
-- **Edge Work:** 1px stroke on top/left to define the light source.
-
-### Input Fields
-- **Style:** Subtle light-grey fill (`#F1F5F9`) with no border. 
-- **Focus:** 1px stroke of `accent_clinical` and a 4px soft outer glow in the same color.
-
-### Chips/Status
-- **Clinical Tags:** Small, all-caps text with a 4px dot indicator. 
-- **Backgrounds:** Very pale versions of status colors (e.g., 10% opacity green for "Active").
-
-### Data Visualization
-- **Line Charts:** Ultra-thin 1.5pt lines with soft gradient fills below the path.
-- **Gauges:** Minimalist, thin-stroke rings with large center-aligned `display-lg` numbers.
+- **Header:** "Today" and the date ("Monday 21 December") on the left; "Schedule session" (primary) and "New
+  patient" (outline) on the right. One quiet line of counts under it: patients and new this month, sessions in
+  the next 7 days, active cases and those in intake, messages needing attention.
+- **Main column:** a lead block for the next session (time at lead size, patient, session type, "in 25 min",
+  "Open calendar"), then the remaining sessions grouped by day ("Later today", "Tomorrow", then weekday dates) as
+  plain rows: time, patient, type, badge only when not normal.
+- **Side column (20 rem from 1280 px):** "Needs attention": consent pending or revoked, intake to complete and
+  failed or pending messages, in one list with a text label for each tone. Below it, the three most recent
+  messages as a compact list.
+- **Below 1280 px:** one column in the order next session, needs attention, rest of the schedule, messages.
+- **States:** each section loads, fails and empties on its own. Loading uses skeletons shaped like that section;
+  an error shows inline in the section with a retry, and a count that failed shows "–", never `0`. The next
+  session block always shows the next open session, labelled "in 25 min", "Tomorrow" or its date; with none it
+  says "No upcoming sessions", and the header's "Schedule session" stays the page's only schedule action.
+- **Links:** rows open the calendar, messages and patient lists; the pages have no deep link to one appointment
+  yet, so the dashboard does not pretend to have one.
+- **Order:** the DOM follows the desktop columns (next session, coming up, then needs attention, messages);
+  below 1280 px CSS `order` shows needs attention second.
+- **Copy:** no descriptive subtitles under section titles; labels say what the thing is.
