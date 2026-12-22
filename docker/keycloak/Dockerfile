@@ -2,7 +2,7 @@
 # skips the Quarkus re-augmentation that plain `start` runs on every boot. The relative paths are
 # Keycloak's defaults, persisted explicitly: the Kubernetes chart sets them at runtime, and
 # `--optimized` refuses to start when a runtime value differs from the persisted one.
-FROM quay.io/keycloak/keycloak:26.8.3@sha256:d4b6ba7b426d96b94d4b47d631d6eaa435c86a4857785491522aec92c51bc222 AS builder
+FROM quay.io/keycloak/keycloak:26.8.4@sha256:2fb894a2f22d48cecaf538fa7c552e6cbd8958dbd4f39f5c2718fbdf37778b17 AS builder
 
 ENV KC_DB=postgres \
     KC_HEALTH_ENABLED=true \
@@ -12,7 +12,7 @@ ENV KC_DB=postgres \
 
 RUN /opt/keycloak/bin/kc.sh build
 
-FROM quay.io/keycloak/keycloak:26.8.3@sha256:d4b6ba7b426d96b94d4b47d631d6eaa435c86a4857785491522aec92c51bc222
+FROM quay.io/keycloak/keycloak:26.8.4@sha256:2fb894a2f22d48cecaf538fa7c552e6cbd8958dbd4f39f5c2718fbdf37778b17
 
 # A runtime option since Keycloak 25, so it belongs on this stage: one replica needs no cluster,
 # while the default ispn cache would start JGroups with JDBC_PING discovery on every boot.
