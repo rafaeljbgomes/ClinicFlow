@@ -103,7 +103,8 @@ export function DashboardShell({ children, user }: { children: React.ReactNode; 
       />
 
       <div className="min-h-screen xl:pl-60">
-        <main className="flex w-full max-w-[1200px] flex-col gap-8 px-4 py-5 sm:px-6 sm:py-6 xl:px-10 xl:py-8">
+        {/* Centred, so a wide display shares the spare space between both sides (DESIGN.md). */}
+        <main className="mx-auto flex w-full max-w-[1440px] flex-col gap-8 px-4 py-5 sm:px-6 sm:py-6 xl:px-10 xl:py-8">
           {children}
         </main>
       </div>

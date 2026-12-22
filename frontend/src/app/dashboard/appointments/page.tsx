@@ -5,23 +5,15 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
 import useSWR from "swr";
 import { z } from "zod";
-import { MoreHorizontalIcon, PlusIcon } from "lucide-react";
+import { MoreHorizontalIcon } from "lucide-react";
 import { toast } from "sonner";
-import { ErrorAlert } from "@/components/error-alert";
 import { ListPager } from "@/components/list-pager";
-import { LoadingTable } from "@/components/loading-table";
 import { PatientPicker } from "@/components/patient-picker";
+import { EmptyLine, InlineError, RowsSkeleton } from "@/components/section";
 import { SectionHeader } from "@/components/section-header";
 import { STALE_VERSION_MESSAGE, StaleVersionAlert } from "@/components/stale-version-alert";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -46,7 +38,6 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Separator } from "@/components/ui/separator";
 import {
   Select,
   SelectContent,
@@ -56,7 +47,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { apiFetch, isStaleVersion, referenceDataOptions, swrFetcher } from "@/lib/api-client";
-import { formatDateTime, formatEnum } from "@/lib/format";
+import { groupSessionsByDay, longDate, sessionTime } from "@/lib/dashboard-insights";
+import { formatEnum, patientName } from "@/lib/format";
 import { listPath } from "@/lib/list-path";
 import { PATIENT_COUNT_PATH, usePatientLookup } from "@/lib/patient-lookup";
 import type { Appointment, AppointmentStatus, AppointmentType, Page, Patient } from "@/lib/types";
@@ -106,6 +98,7 @@ export default function AppointmentsPage() {
     size: PAGE_SIZE,
   }), swrFetcher, { keepPreviousData: true });
   const visibleAppointments = appointments.data?.content ?? [];
+  const sessionDays = groupSessionsByDay(visibleAppointments, new Date(startOfToday).getTime(), `Today, ${longDate(new Date(startOfToday))}`);
   // Names for the sessions on this page only; the patient list itself is paged (ADR-029).
   const patients = usePatientLookup(visibleAppointments.map((appointment) => appointment.patientId));
   const patientCount = useSWR<Page<Patient>>(PATIENT_COUNT_PATH, swrFetcher, referenceDataOptions);
@@ -144,11 +137,9 @@ export default function AppointmentsPage() {
     <>
       <SectionHeader
         title="Calendar"
-        description="Schedule sessions and keep the clinical day easy to scan."
         actions={
           <Dialog open={createOpen} onOpenChange={setCreateOpen}>
             <DialogTrigger render={<Button disabled={!patientCount.data?.page.totalElements} />}>
-              <PlusIcon data-icon="inline-start" />
               Schedule session
             </DialogTrigger>
             <DialogContent>
@@ -164,67 +155,66 @@ export default function AppointmentsPage() {
         }
       />
 
-      {appointments.error || patients.error ? (
-        <ErrorAlert
-          message={(appointments.error ?? patients.error)?.message ?? "Unable to load data"}
-        />
-      ) : null}
+      <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <Select value={view} onValueChange={(value) => { setView(value as ScheduleView); setPageNumber(0); }}>
+            <SelectTrigger className="w-full sm:w-40" aria-label="Schedule view"><SelectValue>{view === "UPCOMING" ? "Upcoming" : "Past"}</SelectValue></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="UPCOMING">Upcoming</SelectItem>
+              <SelectItem value="PAST">Past</SelectItem>
+            </SelectContent>
+          </Select>
+          <Select value={statusFilter} onValueChange={(value) => { setStatusFilter(value as AppointmentStatus | "ALL"); setPageNumber(0); }}>
+            <SelectTrigger className="w-full sm:w-44" aria-label="Session status"><SelectValue>{statusFilter === "ALL" ? "All sessions" : formatEnum(statusFilter)}</SelectValue></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ALL">All sessions</SelectItem>
+              <SelectItem value="SCHEDULED">Scheduled</SelectItem>
+              <SelectItem value="RESCHEDULED">Rescheduled</SelectItem>
+              <SelectItem value="COMPLETED">Completed</SelectItem>
+              <SelectItem value="CANCELLED">Cancelled</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
 
-      {appointments.isLoading && !appointments.data ? (
-        <LoadingTable />
-      ) : (
-        <Card>
-          <CardHeader>
-            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-              <div><CardTitle>Session schedule</CardTitle><CardDescription>{view === "UPCOMING" ? "Sessions from today onward, earliest first." : "Sessions before today, most recent first."}</CardDescription></div>
-              <div className="flex flex-col gap-2 sm:flex-row">
-              <Select value={view} onValueChange={(value) => { setView(value as ScheduleView); setPageNumber(0); }}>
-                <SelectTrigger className="w-full sm:w-40" aria-label="Schedule view"><SelectValue>{view === "UPCOMING" ? "Upcoming" : "Past"}</SelectValue></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="UPCOMING">Upcoming</SelectItem>
-                  <SelectItem value="PAST">Past</SelectItem>
-                </SelectContent>
-              </Select>
-              <Select value={statusFilter} onValueChange={(value) => { setStatusFilter(value as AppointmentStatus | "ALL"); setPageNumber(0); }}>
-                <SelectTrigger className="w-full sm:w-48" aria-label="Session status"><SelectValue>{statusFilter === "ALL" ? "All sessions" : formatEnum(statusFilter)}</SelectValue></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="ALL">All sessions</SelectItem>
-                  <SelectItem value="SCHEDULED">Scheduled</SelectItem>
-                  <SelectItem value="RESCHEDULED">Rescheduled</SelectItem>
-                  <SelectItem value="COMPLETED">Completed</SelectItem>
-                  <SelectItem value="CANCELLED">Cancelled</SelectItem>
-                </SelectContent>
-              </Select>
-              </div>
-            </div>
-          </CardHeader>
-          <CardContent className="flex flex-col">
-            {visibleAppointments.length === 0 ? (
-              <div className="flex min-h-40 items-center justify-center py-8 text-center text-sm text-muted-foreground">
-                No sessions match this view.
-              </div>
-            ) : (
-              visibleAppointments.map((appointment, index) => (
+        {appointments.error ? (
+          <InlineError message="Sessions couldn't be loaded." onRetry={() => appointments.mutate()} />
+        ) : patients.error ? (
+          <InlineError message="Patient names couldn't be loaded." onRetry={() => patients.mutate()} />
+        ) : null}
+        {!appointments.data ? (
+          appointments.error ? null : <RowsSkeleton />
+        ) : visibleAppointments.length === 0 ? (
+          <EmptyLine>
+            {statusFilter !== "ALL" ? "No sessions match this view." : view === "UPCOMING" ? "No upcoming sessions." : "No past sessions."}
+          </EmptyLine>
+        ) : (
+          sessionDays.map((day) => (
+            <section key={day.key} aria-label={day.label}>
+              <h2 className="flex justify-between border-b border-border pb-1.5 text-[0.8125rem] font-medium text-muted-foreground">
+                <span>{day.label}</span>
+                <span className="tabular-nums">{day.appointments.length}</span>
+              </h2>
+              {day.appointments.map((appointment) => (
                 <SessionRow
                   key={appointment.id}
                   appointment={appointment}
+                  normalStatus={view === "PAST" ? "COMPLETED" : "SCHEDULED"}
                   patient={patients.byId.get(appointment.patientId)}
-                  showDivider={index < visibleAppointments.length - 1}
                   onCancel={() => setCancelling(appointment)}
                   onComplete={() => complete(appointment)}
                   onReschedule={() => setRescheduling(appointment)}
                 />
-              ))
-            )}
-            <ListPager
-              page={appointments.data?.page}
-              noun="sessions"
-              onPageChange={setPageNumber}
-              disabled={appointments.isValidating}
-            />
-          </CardContent>
-        </Card>
-      )}
+              ))}
+            </section>
+          ))
+        )}
+        <ListPager
+          page={appointments.data?.page}
+          noun="sessions"
+          onPageChange={setPageNumber}
+          disabled={appointments.isValidating}
+        />
+      </div>
 
       <RescheduleDialog
         appointment={rescheduling}
@@ -248,69 +238,53 @@ export default function AppointmentsPage() {
 
 function SessionRow({
   appointment,
+  normalStatus,
   patient,
-  showDivider,
   onCancel,
   onComplete,
   onReschedule,
 }: {
   appointment: Appointment;
+  // The status every session in this view is expected to have, so only the others carry a badge.
+  normalStatus: AppointmentStatus;
   patient?: Patient;
-  showDivider: boolean;
   onCancel: () => void;
   onComplete: () => void;
   onReschedule: () => void;
 }) {
+  const type = formatEnum(appointment.type);
   return (
-    <div className="flex flex-col">
-      <div className="grid gap-4 py-5 md:grid-cols-[7rem_3rem_minmax(0,1fr)_auto] md:items-center">
-        <div>
-          <p className="text-sm font-semibold">
-            {new Date(appointment.scheduledAt).toLocaleTimeString("en-GB", {
-              hour: "2-digit",
-              minute: "2-digit",
-            })}
-          </p>
-          <p className="text-xs text-muted-foreground">
-            {new Date(appointment.scheduledAt).toLocaleDateString("en-GB", {
-              month: "short",
-              day: "numeric",
-            })}
-          </p>
-        </div>
-        <span className="flex size-11 items-center justify-center rounded-full bg-secondary text-sm font-semibold text-secondary-foreground">
-          {patient?.fullName?.[0]?.toUpperCase() ?? "P"}
-        </span>
-        <div className="min-w-0">
-          <p className="break-words text-base font-semibold tracking-tight">{patient?.preferredName || patient?.fullName || appointment.patientId}</p>
-          <p className="text-sm text-muted-foreground">
-            {formatEnum(appointment.type)} - {formatDateTime(appointment.scheduledAt)}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <StatusBadge status={appointment.status} />
-          {appointment.status === "SCHEDULED" || appointment.status === "RESCHEDULED" ? <DropdownMenu>
-            <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" />}>
-              <MoreHorizontalIcon />
-              <span className="sr-only">Session actions</span>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuGroup>
-                <DropdownMenuLabel>Session actions</DropdownMenuLabel>
-                <DropdownMenuItem onClick={onReschedule}>Reschedule</DropdownMenuItem>
-                <DropdownMenuItem onClick={onComplete}>Mark complete</DropdownMenuItem>
-              </DropdownMenuGroup>
-              <DropdownMenuSeparator />
-              <DropdownMenuGroup>
-                <DropdownMenuItem variant="destructive" onClick={onCancel}>
-                  Cancel
-                </DropdownMenuItem>
-              </DropdownMenuGroup>
-            </DropdownMenuContent>
-          </DropdownMenu> : null}
-        </div>
-      </div>
-      {showDivider ? <Separator /> : null}
+    <div className="grid min-h-12 grid-cols-[3.5rem_minmax(0,1fr)_auto_2rem] items-center gap-3 border-b border-border py-2 last:border-b-0 sm:grid-cols-[4rem_minmax(0,1fr)_7rem_6.5rem_2rem]">
+      <span className="tabular-nums">{sessionTime(appointment.scheduledAt)}</span>
+      <span className="min-w-0">
+        <span className="block break-words font-medium">{patientName(patient)}</span>
+        <span className="block text-[0.8125rem] text-muted-foreground sm:hidden">{type}</span>
+      </span>
+      <span className="hidden text-[0.8125rem] text-muted-foreground sm:block">{type}</span>
+      <span className="justify-self-end">
+        {appointment.status !== normalStatus ? <StatusBadge status={appointment.status} /> : null}
+      </span>
+      {appointment.status === "SCHEDULED" || appointment.status === "RESCHEDULED" ? (
+        <DropdownMenu>
+          <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" />}>
+            <MoreHorizontalIcon />
+            <span className="sr-only">Session actions</span>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuGroup>
+              <DropdownMenuLabel>Session actions</DropdownMenuLabel>
+              <DropdownMenuItem onClick={onReschedule}>Reschedule</DropdownMenuItem>
+              <DropdownMenuItem onClick={onComplete}>Mark complete</DropdownMenuItem>
+            </DropdownMenuGroup>
+            <DropdownMenuSeparator />
+            <DropdownMenuGroup>
+              <DropdownMenuItem variant="destructive" onClick={onCancel}>
+                Cancel
+              </DropdownMenuItem>
+            </DropdownMenuGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ) : null}
     </div>
   );
 }
@@ -386,7 +360,7 @@ function ScheduleForm({
           )}
         />
 
-            <Button type="submit" disabled={form.formState.isSubmitting}>
+        <Button type="submit" disabled={form.formState.isSubmitting}>
           {form.formState.isSubmitting ? "Scheduling" : "Schedule session"}
         </Button>
       </FieldGroup>

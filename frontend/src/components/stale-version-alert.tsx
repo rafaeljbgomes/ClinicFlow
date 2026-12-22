@@ -1,4 +1,3 @@
-import { RefreshCwIcon } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 
@@ -14,7 +13,6 @@ export function StaleVersionAlert({ onReload }: { onReload: () => void | Promise
       <AlertDescription className="flex flex-col items-start gap-3">
         <p>{STALE_VERSION_MESSAGE}</p>
         <Button type="button" variant="outline" size="sm" onClick={() => void onReload()}>
-          <RefreshCwIcon data-icon="inline-start" />
           Reload latest
         </Button>
       </AlertDescription>

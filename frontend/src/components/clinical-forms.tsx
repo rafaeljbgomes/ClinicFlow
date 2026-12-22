@@ -225,7 +225,7 @@ export function CarePlanForm({
                 Track progress with concise, reviewable goals.
               </p>
             </div>
-            <Button type="button" variant="glass" onClick={() => append(emptyGoal())}>
+            <Button type="button" variant="outline" onClick={() => append(emptyGoal())}>
               Add goal
             </Button>
           </div>
@@ -233,9 +233,9 @@ export function CarePlanForm({
           {fields.map((field, index) => (
             <div
               key={field.fieldId}
-              className="@container/goal flex flex-col gap-4 rounded-xl border border-border bg-muted/35 p-4"
+              className="@container/goal flex flex-col gap-4 border-t border-border pt-4"
             >
-              <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Goal {index + 1}</p>
+              <p className="text-[0.8125rem] font-medium text-muted-foreground">Goal {index + 1}</p>
               <Field data-invalid={!!form.formState.errors.goals?.[index]?.description}>
                 <FieldLabel htmlFor={`goal-${index}`}>Goal description</FieldLabel>
                 <Input
@@ -627,7 +627,7 @@ export function PracticeProfileForm({
           </div>
         </Field>
 
-        <Button type="submit" disabled={form.formState.isSubmitting}>
+        <Button type="submit" className="self-start" disabled={form.formState.isSubmitting}>
           {form.formState.isSubmitting ? "Saving" : "Save practice profile"}
         </Button>
       </FieldGroup>

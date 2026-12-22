@@ -5,11 +5,7 @@ import { useMemo, useState } from "react";
 import useSWR from "swr";
 import {
   ChevronDownIcon,
-  ClipboardListIcon,
-  FileTextIcon,
-  FolderOpenIcon,
   MoreHorizontalIcon,
-  PlusIcon,
   SearchIcon,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -21,9 +17,8 @@ import {
   type ClinicalCaseFormValues,
   type SessionRecordFormValues,
 } from "@/components/clinical-forms";
-import { ErrorAlert } from "@/components/error-alert";
 import { ListPager } from "@/components/list-pager";
-import { LoadingTable } from "@/components/loading-table";
+import { Detail, EmptyLine, InlineError, RowsSkeleton, Section } from "@/components/section";
 import { SectionHeader } from "@/components/section-header";
 import { STALE_VERSION_MESSAGE, StaleVersionAlert } from "@/components/stale-version-alert";
 import {
@@ -32,15 +27,8 @@ import {
   SignatureLine,
   SignSessionNoteConfirmation,
 } from "@/components/session-note-signature";
-import { StatusBadge } from "@/components/status-badge";
+import { StatusBadge, StatusText } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -56,7 +44,6 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Separator } from "@/components/ui/separator";
 import {
   Sheet,
   SheetContent,
@@ -81,10 +68,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ApiClientError, apiFetch, isStaleVersion, referenceDataOptions, swrFetcher } from "@/lib/api-client";
-import { formatDateTime, formatEnum } from "@/lib/format";
+import { sessionTime } from "@/lib/dashboard-insights";
+import { formatDate, formatEnum, patientName } from "@/lib/format";
 import { listPath } from "@/lib/list-path";
 import { PATIENT_COUNT_PATH, usePatientLookup } from "@/lib/patient-lookup";
 import type {
+  CareGoal,
   CarePlan,
   ClinicalCase,
   ClinicalCaseStatus,
@@ -338,29 +327,30 @@ export default function ClinicalPage() {
       : undefined;
   }
 
-  if (isLoading) {
-    return <LoadingTable />;
-  }
-
   return (
     <>
       <SectionHeader
         title="Clinical"
-        description="Coordinate cases, care plans, and session records with clarity."
         actions={
           <Button
             disabled={!patientCount.data?.page.totalElements}
             onClick={() => setCreateCaseOpen(true)}
           >
-            <PlusIcon data-icon="inline-start" />
             New clinical case
           </Button>
         }
       />
 
-      {error ? <ErrorAlert message={error.message} /> : null}
+      {error ? (
+        <InlineError
+          message="Some clinical details couldn't be loaded."
+          onRetry={() => { void cases.mutate(); void patients.mutate(); void profile.mutate(); }}
+        />
+      ) : null}
 
-      {selectedCase ? (
+      {isLoading && !error ? (
+        <RowsSkeleton />
+      ) : selectedCase ? (
         <div className="flex flex-col gap-6">
           <CaseWorkspaceToolbar
             cases={recentCases}
@@ -381,6 +371,8 @@ export default function ClinicalPage() {
             patient={patientById.get(selectedCase.patientId)}
             sessions={sessions.data}
             sessionsError={sessions.error}
+            onRetryCarePlan={() => carePlan.mutate()}
+            onRetrySessions={() => sessions.mutate()}
             onSessionPageChange={(number) => setSessionPage({ caseId: selectedCase.id, number })}
             onChangeStatus={changeStatus}
             onCreateSession={() => setNewSessionOpen(true)}
@@ -392,9 +384,9 @@ export default function ClinicalPage() {
             onViewAllGoals={() => setGoalsOpen(true)}
           />
         </div>
-      ) : (
-        <EmptyClinicalState />
-      )}
+      ) : cases.data ? (
+        <EmptyLine>No clinical cases yet. Create one from an existing patient to begin the clinical record.</EmptyLine>
+      ) : null}
 
       <Sheet open={caseBrowserOpen} onOpenChange={setCaseBrowserOpen}>
         <SheetContent side="right" className="sm:max-w-lg">
@@ -425,46 +417,40 @@ export default function ClinicalPage() {
                 {caseStatuses.map((status) => <SelectItem key={status} value={status}>{formatEnum(status)}</SelectItem>)}
               </SelectContent>
             </Select>
-            <div className="flex items-center justify-between border-b border-border/70 pb-3">
-              <p className="type-label text-muted-foreground">Cases</p>
-              <p className="text-xs text-muted-foreground">
-                {visibleCases.length} shown
-                {browsedCases.data ? ` of ${browsedCases.data.page.totalElements}` : ""}
-              </p>
-            </div>
-            {browsedCases.error ? <ErrorAlert message={browsedCases.error.message} /> : null}
-            {browsedCases.isLoading ? (
-              <p className="py-8 text-center text-sm text-muted-foreground">Loading clinical cases…</p>
+            <p className="text-[0.8125rem] text-muted-foreground tabular-nums">
+              {visibleCases.length} shown
+              {browsedCases.data ? ` of ${browsedCases.data.page.totalElements}` : ""}
+            </p>
+            {browsedCases.error ? (
+              <InlineError message="Cases couldn't be loaded." onRetry={() => browsedCases.mutate()} />
+            ) : browsedCases.isLoading ? (
+              <RowsSkeleton />
             ) : visibleCases.length === 0 ? (
-              <p className="py-8 text-center text-sm text-muted-foreground">
+              <EmptyLine>
                 {query.trim() ? "No cases on this page match your search." : "No clinical cases match this view."}
-              </p>
+              </EmptyLine>
             ) : (
-              <div className="flex flex-col">
-                {visibleCases.map((clinicalCase, index) => (
-                  <div key={clinicalCase.id}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setPickedCase(clinicalCase);
-                        setCaseBrowserOpen(false);
-                      }}
-                      aria-pressed={selectedCase.id === clinicalCase.id}
-                      className={cn(
-                        "w-full rounded-xl border-l-2 border-transparent px-3.5 py-4 text-left transition duration-150 hover:bg-secondary/45 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/25",
-                        selectedCase.id === clinicalCase.id && "border-l-primary bg-secondary/80 shadow-[inset_0_0_0_1px_rgb(42_118_91/12%)]"
-                      )}
-                    >
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <p className="text-sm font-semibold">{patientName(patientById.get(clinicalCase.patientId), clinicalCase.patientId)}</p>
-                          <p className="mt-1 text-xs leading-5 text-muted-foreground">{clinicalCase.presentingConcern}</p>
-                        </div>
-                        <StatusBadge status={clinicalCase.status} />
-                      </div>
-                    </button>
-                    {index < visibleCases.length - 1 ? <Separator /> : null}
-                  </div>
+              <div className="border-t border-border">
+                {visibleCases.map((clinicalCase) => (
+                  <button
+                    key={clinicalCase.id}
+                    type="button"
+                    onClick={() => {
+                      setPickedCase(clinicalCase);
+                      setCaseBrowserOpen(false);
+                    }}
+                    aria-pressed={selectedCase?.id === clinicalCase.id}
+                    className={cn(
+                      "flex w-full items-start justify-between gap-3 border-b border-border px-3 py-3 text-left transition-colors duration-150 ease-out last:border-b-0 hover:bg-surface-subtle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+                      selectedCase?.id === clinicalCase.id && "bg-muted hover:bg-muted"
+                    )}
+                  >
+                    <span className="min-w-0">
+                      <span className="block font-medium">{patientName(patientById.get(clinicalCase.patientId))}</span>
+                      <span className="block text-[0.8125rem] text-muted-foreground">{clinicalCase.presentingConcern}</span>
+                    </span>
+                    {clinicalCase.status !== "ACTIVE" ? <StatusBadge status={clinicalCase.status} /> : null}
+                  </button>
                 ))}
               </div>
             )}
@@ -613,27 +599,21 @@ function CaseWorkspaceToolbar({
   onSelectCase: (clinicalCase: ClinicalCase) => void;
 }) {
   return (
-    <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+    <div className="flex flex-wrap items-center gap-2">
       <DropdownMenu>
         <DropdownMenuTrigger
           render={
             <Button
               variant="outline"
-              className="h-14 w-full justify-between rounded-2xl px-4 lg:w-[25rem]"
+              className="w-full justify-between sm:w-80"
               aria-label="Selected clinical case"
             />
           }
         >
-          <span className="flex min-w-0 items-center gap-3">
-            <SearchIcon className="size-4 shrink-0 text-muted-foreground" />
-            <span className="truncate font-semibold">
-              {patientName(patientById.get(selectedCase.patientId), selectedCase.patientId)}
-            </span>
-            <StatusBadge status={selectedCase.status} />
-          </span>
+          <span className="truncate">{patientName(patientById.get(selectedCase.patientId))}</span>
           <ChevronDownIcon className="size-4 shrink-0 text-muted-foreground" />
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="w-[min(25rem,calc(100vw-2rem))]">
+        <DropdownMenuContent align="start" className="w-[min(20rem,calc(100vw-2rem))]">
           <DropdownMenuLabel>
             {totalCases > cases.length ? "Recently opened cases" : "Select clinical case"}
           </DropdownMenuLabel>
@@ -645,9 +625,9 @@ function CaseWorkspaceToolbar({
                 className="flex items-center justify-between gap-3"
               >
                 <span className="truncate">
-                  {patientName(patientById.get(clinicalCase.patientId), clinicalCase.patientId)}
+                  {patientName(patientById.get(clinicalCase.patientId))}
                 </span>
-                <StatusBadge status={clinicalCase.status} />
+                {clinicalCase.status !== "ACTIVE" ? <StatusBadge status={clinicalCase.status} /> : null}
               </DropdownMenuItem>
             ))}
           </DropdownMenuGroup>
@@ -659,16 +639,10 @@ function CaseWorkspaceToolbar({
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <Button variant="outline" className="h-12 rounded-xl" onClick={onBrowseCases}>
-          <FolderOpenIcon data-icon="inline-start" />
-          Browse cases
-        </Button>
-        <Separator orientation="vertical" className="hidden h-6 lg:block" />
-        <p className="text-sm text-muted-foreground">
-          {totalCases} {totalCases === 1 ? "case" : "cases"}
-        </p>
-      </div>
+      <Button variant="outline" onClick={onBrowseCases}>Browse cases</Button>
+      <p className="ml-1 text-[0.8125rem] text-muted-foreground tabular-nums">
+        {totalCases} {totalCases === 1 ? "case" : "cases"}
+      </p>
     </div>
   );
 }
@@ -684,6 +658,8 @@ function CaseDetail({
   patient,
   sessions,
   sessionsError,
+  onRetryCarePlan,
+  onRetrySessions,
   onSessionPageChange,
   onChangeStatus,
   onCreateSession,
@@ -704,6 +680,8 @@ function CaseDetail({
   patient?: Patient;
   sessions?: Page<SessionRecord>;
   sessionsError?: Error;
+  onRetryCarePlan: () => void;
+  onRetrySessions: () => void;
   onSessionPageChange: (number: number) => void;
   onChangeStatus: (status: ClinicalCaseStatus) => Promise<void>;
   onCreateSession: () => void;
@@ -717,156 +695,113 @@ function CaseDetail({
   const [activeTab, setActiveTab] = useState("sessions");
   // The clinical service already returns the latest session first.
   const orderedSessions = sessions?.content ?? [];
+  const carePlanState = carePlanError && !isNotFound(carePlanError) ? (
+    <InlineError message="The care plan couldn't be loaded." onRetry={onRetryCarePlan} />
+  ) : isCarePlanLoading ? (
+    <RowsSkeleton rows={2} />
+  ) : null;
 
   return (
     <div className="flex flex-col gap-6">
-      <Card className="gap-4 py-5">
-        <CardContent className="grid gap-6 pt-0 lg:grid-cols-[minmax(0,1.4fr)_minmax(18rem,0.6fr)] lg:gap-0">
-          <div className="flex min-w-0 flex-col gap-4 lg:pr-8">
-            <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
-              <div className="flex min-w-0 items-start gap-4">
-                <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-secondary text-base font-semibold text-secondary-foreground">
-                  {patientInitials(patient)}
-                </span>
-                <div className="min-w-0">
-                  <CardTitle>{patient?.fullName ?? clinicalCase.patientId}</CardTitle>
-                  {patient?.preferredName && patient.preferredName !== patient.fullName ? (
-                    <p className="mt-1 text-sm text-muted-foreground">Prefers {patient.preferredName}</p>
-                  ) : null}
-                  <p className="mt-1 text-xs leading-5 text-muted-foreground">{patientContext(patient)}</p>
-                </div>
-              </div>
+      <div className="grid rounded-xl border border-border lg:grid-cols-[minmax(0,1fr)_20rem] 2xl:grid-cols-[minmax(0,1fr)_24rem]">
+        <div className="flex min-w-0 flex-col gap-4 p-5 sm:px-6">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div className="min-w-0">
+              <h2 className="break-words text-lg leading-snug font-semibold">{patient?.fullName ?? "Patient"}</h2>
+              <p className="text-[0.8125rem] text-muted-foreground tabular-nums">{patientContext(patient)}</p>
+            </div>
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
+              <Select value={clinicalCase.status} onValueChange={(value) => onChangeStatus(value as ClinicalCaseStatus)}>
+                <SelectTrigger aria-label="Change clinical case status" className="w-36">
+                  <SelectValue>{formatEnum(clinicalCase.status)}</SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    {caseStatuses.map((status) => <SelectItem key={status} value={status}>{formatEnum(status)}</SelectItem>)}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
               <Button
                 variant="outline"
-                render={
-                  <Link
-                    href={`/dashboard/patients/${clinicalCase.patientId}/clinical-history`}
-                  />
-                }
+                render={<Link href={`/dashboard/patients/${clinicalCase.patientId}/clinical-history`} />}
                 nativeButton={false}
               >
-                <FileTextIcon data-icon="inline-start" />
                 Patient history
               </Button>
             </div>
-            <p className="max-w-3xl text-sm leading-6 text-muted-foreground">{clinicalCase.presentingConcern}</p>
-            <div className="grid overflow-hidden rounded-xl border border-border/70 bg-surface-subtle divide-y divide-border/70 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-              <CaseMetadata label="Opened" value={formatDateTime(clinicalCase.openedAt)} />
-              <CaseMetadata label="Default duration" value={`${defaultDuration ?? 50} minutes`} />
-              <div className="min-w-0 px-3 py-3 sm:px-4">
-                <p className="type-label text-muted-foreground">Case status</p>
-                <Select value={clinicalCase.status} onValueChange={(value) => onChangeStatus(value as ClinicalCaseStatus)}>
-                  <SelectTrigger aria-label="Change clinical case status" className="mt-1.5 w-full border-0 bg-transparent px-0 shadow-none">
-                    <SelectValue>{formatEnum(clinicalCase.status)}</SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectGroup>
-                      {caseStatuses.map((status) => <SelectItem key={status} value={status}>{formatEnum(status)}</SelectItem>)}
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
           </div>
+          <p className="max-w-[75ch] break-words">{clinicalCase.presentingConcern}</p>
+          <p className="text-[0.8125rem] text-muted-foreground tabular-nums">
+            Opened {formatDate(clinicalCase.openedAt)} · {defaultDuration ?? 50} min sessions by default
+          </p>
+        </div>
 
-          <div className="flex min-w-0 flex-col gap-4 border-t border-border/70 pt-6 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <CardTitle>Care plan</CardTitle>
-              </div>
-              {carePlan ? (
-                <Button variant="ghost" size="sm" onClick={() => setActiveTab("care-plan")}>View plan</Button>
-              ) : (
-                <Button variant="outline" size="sm" onClick={onEditCarePlan}>Create</Button>
-              )}
-            </div>
-            {carePlanError && !isNotFound(carePlanError) ? (
-              <ErrorAlert message={carePlanError.message} />
-            ) : isCarePlanLoading ? (
-              <p className="text-sm text-muted-foreground">Loading care plan…</p>
-            ) : carePlan ? (
-              <>
-                <p className="text-sm leading-6">{carePlan.therapeuticFocus}</p>
-                <div className="grid grid-cols-2 divide-x divide-border/70 border-t border-border/70 pt-4">
-                  <CaseMetadata label="Next review" value={formatDate(carePlan.reviewDate)} />
-                  <div className="min-w-0 px-3 py-3 sm:px-4">
-                    <p className="type-label text-muted-foreground">Objective progress</p>
-                    <div className="mt-2 flex flex-wrap items-center gap-2">
-                      {carePlan.goals[0] ? <StatusBadge status={carePlan.goals[0].status} /> : <span className="text-sm font-semibold">No objectives</span>}
-                      <span className="text-xs text-muted-foreground">
-                        {carePlan.goals.filter((goal) => goal.progressPercentage >= 100).length}/{carePlan.goals.length}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </>
-            ) : (
-              <p className="text-sm leading-6 text-muted-foreground">No care plan has been created for this case.</p>
-            )}
+        <section aria-label="Current care plan" className="flex min-w-0 flex-col gap-2 border-t border-border p-5 sm:px-6 lg:border-t-0 lg:border-l">
+          <div className="flex min-h-8 items-center justify-between gap-4">
+            <h3 className="type-section-title">Care plan</h3>
+            {carePlan ? (
+              <Button variant="ghost" size="sm" className="-mr-3" onClick={() => setActiveTab("care-plan")}>View plan</Button>
+            ) : !carePlanState ? (
+              <Button variant="outline" size="sm" onClick={onEditCarePlan}>Create</Button>
+            ) : null}
           </div>
-        </CardContent>
-      </Card>
+          {carePlanState ?? (carePlan ? (
+            <>
+              <p className="line-clamp-3 break-words">{carePlan.therapeuticFocus}</p>
+              <p className="text-[0.8125rem] text-muted-foreground tabular-nums">
+                Review {formatDate(carePlan.reviewDate)} · {completedGoals(carePlan)} of {carePlan.goals.length} objectives complete
+              </p>
+            </>
+          ) : (
+            <p className="text-[0.8125rem] text-muted-foreground">No care plan yet.</p>
+          ))}
+        </section>
+      </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="gap-5">
-        <TabsList variant="line" className="h-auto w-full justify-start gap-6 border-b border-border/70 px-1 pb-2">
-          <TabsTrigger value="overview" className="flex-none px-2 py-2">Overview</TabsTrigger>
-          <TabsTrigger value="sessions" className="flex-none px-2 py-2">Session records</TabsTrigger>
-          <TabsTrigger value="care-plan" className="flex-none px-2 py-2">Care plan</TabsTrigger>
+        <TabsList variant="line" className="h-auto w-full justify-start gap-6 border-b border-border p-0 pb-1">
+          <TabsTrigger value="overview" className="flex-none px-0 py-1.5">Overview</TabsTrigger>
+          <TabsTrigger value="sessions" className="flex-none px-0 py-1.5">Session records</TabsTrigger>
+          <TabsTrigger value="care-plan" className="flex-none px-0 py-1.5">Care plan</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="overview">
-          <Card tone="quiet" className="border border-border/60 bg-card">
-            <CardHeader>
-              <CardTitle>Case overview</CardTitle>
-              <CardDescription>Current context for this clinical record.</CardDescription>
-            </CardHeader>
-            <CardContent className="grid gap-6 md:grid-cols-2">
-              <div>
-                <p className="type-label text-muted-foreground">Presenting concern</p>
-                <p className="mt-2 text-sm leading-6">{clinicalCase.presentingConcern}</p>
-              </div>
-              <div className="grid overflow-hidden rounded-xl border border-border/70 bg-surface-subtle sm:grid-cols-2 sm:divide-x sm:divide-border/70">
-                <CaseMetadata label="Session records" value={`${sessions?.page.totalElements ?? 0}`} />
-                <CaseMetadata label="Care plan" value={carePlan ? "In place" : "Not created"} />
-              </div>
-            </CardContent>
-          </Card>
+        <TabsContent value="overview" className="text-[0.9375rem]">
+          <Section title="Case overview">
+            <dl className="grid gap-4 border-t border-border pt-4 sm:grid-cols-2 lg:grid-cols-4">
+              <Detail label="Case status">{formatEnum(clinicalCase.status)}</Detail>
+              <Detail label="Opened">{formatDate(clinicalCase.openedAt)}</Detail>
+              <Detail label="Session records">{sessions?.page.totalElements ?? "–"}</Detail>
+              <Detail label="Care plan">{carePlanState ? "–" : carePlan ? "In place" : "Not created"}</Detail>
+            </dl>
+          </Section>
         </TabsContent>
 
-        <TabsContent value="sessions">
-          <Card className="case-work-panel">
-            <CardHeader>
-              <div className="session-record-header">
-                <div>
-                  <CardTitle>Session records</CardTitle>
-                  <CardDescription>Appointment shells and manual records for the case.</CardDescription>
-                </div>
-                <Button onClick={onCreateSession}>
-                  <PlusIcon data-icon="inline-start" />
-                  New record
-                </Button>
-              </div>
-            </CardHeader>
-            <CardContent className="session-record-list flex flex-col gap-1">
-              {sessionsError ? <ErrorAlert message={sessionsError.message} /> : null}
-              {isSessionsLoading ? (
-                <LoadingTable />
+        <TabsContent value="sessions" className="text-[0.9375rem]">
+          <Section
+            title="Session records"
+            count={sessions?.page.totalElements}
+            actions={<Button variant="outline" onClick={onCreateSession}>New record</Button>}
+          >
+            <div className="session-record-list">
+              {sessionsError ? (
+                <InlineError message="Session records couldn't be loaded." onRetry={onRetrySessions} />
+              ) : isSessionsLoading ? (
+                <RowsSkeleton />
               ) : orderedSessions.length === 0 ? (
-                <div className="flex min-h-36 items-center justify-center py-8 text-center text-sm text-muted-foreground">No session records for this case yet.</div>
+                <EmptyLine>No session records yet.</EmptyLine>
               ) : (
-                <>
-                  <div className="session-record-columns type-label border-y border-border/70 py-3 text-muted-foreground">
-                    <span>Date &amp; time</span>
-                    <span>Note status</span>
-                    <span>Attendance / modality</span>
+                <div className="border-t border-border">
+                  <div className="session-record-columns h-9 border-b border-border text-[0.8125rem] font-medium text-muted-foreground">
+                    <span>Session</span>
                     <span>Summary</span>
+                    <span>Attendance</span>
+                    <span>Note</span>
                     <span className="sr-only">Actions</span>
                   </div>
-                  {orderedSessions.map((record, index) => (
+                  {orderedSessions.map((record) => (
                     <SessionRecordRow
                       key={record.id}
                       record={record}
-                      showDivider={index < orderedSessions.length - 1}
                       signerName={signerName(record)}
                       onEdit={() => onEditSession(record)}
                       onSign={() => onSignSession(record)}
@@ -879,35 +814,25 @@ function CaseDetail({
                     onPageChange={onSessionPageChange}
                     disabled={isSessionsValidating}
                   />
-                </>
+                </div>
               )}
-            </CardContent>
-          </Card>
+            </div>
+          </Section>
         </TabsContent>
 
-        <TabsContent value="care-plan">
-          <Card tone="quiet" className="border border-border/60 bg-card">
-            <CardHeader>
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <CardTitle>Care plan</CardTitle>
-                  <CardDescription>Focus, review date, and goal progress.</CardDescription>
-                </div>
-                <Button variant="outline" onClick={onEditCarePlan}>{carePlan ? "Edit" : "Create"}</Button>
-              </div>
-            </CardHeader>
-            <CardContent>
-              {carePlanError && !isNotFound(carePlanError) ? (
-                <ErrorAlert message={carePlanError.message} />
-              ) : isCarePlanLoading ? (
-                <LoadingTable />
-              ) : carePlan ? (
-                <CarePlanSummary carePlan={carePlan} onViewAllGoals={onViewAllGoals} />
-              ) : (
-                <div className="flex min-h-36 items-center justify-center py-8 text-center text-sm text-muted-foreground">No care plan has been created for this case.</div>
-              )}
-            </CardContent>
-          </Card>
+        <TabsContent value="care-plan" className="text-[0.9375rem]">
+          <Section
+            title="Care plan"
+            actions={carePlanState ? null : (
+              <Button variant="outline" onClick={onEditCarePlan}>{carePlan ? "Edit plan" : "Create plan"}</Button>
+            )}
+          >
+            {carePlanState ?? (carePlan ? (
+              <CarePlanSummary carePlan={carePlan} onViewAllGoals={onViewAllGoals} />
+            ) : (
+              <EmptyLine>No care plan yet.</EmptyLine>
+            ))}
+          </Section>
         </TabsContent>
       </Tabs>
     </div>
@@ -916,111 +841,81 @@ function CaseDetail({
 
 function SessionRecordRow({
   record,
-  showDivider,
   signerName,
   onEdit,
   onSign,
   onView,
 }: {
   record: SessionRecord;
-  showDivider: boolean;
   signerName?: string;
   onEdit: () => void;
   onSign: () => void;
   onView: () => void;
 }) {
   return (
-    <div className="flex flex-col">
-      <div className="session-record-row grid gap-4 py-5">
-        <div className="session-record-date">
-          <p className="text-sm font-semibold">
-            {new Date(record.sessionDate).toLocaleDateString("en-GB", {
-              day: "numeric",
-              month: "short",
-              year: "numeric",
-            })}
-          </p>
-          <p className="text-xs text-muted-foreground">
-            {new Date(record.sessionDate).toLocaleTimeString("en-GB", {
-              hour: "2-digit",
-              minute: "2-digit",
-            })}
-          </p>
-        </div>
-        <div className="session-record-note flex flex-wrap items-start">
-          <StatusBadge status={record.noteStatus} />
-        </div>
-        <div className="session-record-attendance flex flex-wrap items-start gap-2">
-          <StatusBadge status={record.attendanceStatus} />
-          <StatusBadge status={record.modality} />
-        </div>
-        <div className="session-record-summary min-w-0">
-          <p className="text-sm leading-6 text-muted-foreground">{record.summary ?? "No summary has been added yet."}</p>
-          <SignatureLine record={record} signerName={signerName} />
-        </div>
-        <DropdownMenu>
-          <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" className="session-record-actions" />}>
-            <MoreHorizontalIcon />
-            <span className="sr-only">Session record actions</span>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuGroup>
-              <DropdownMenuLabel>Session record</DropdownMenuLabel>
-              {record.noteStatus === "SIGNED" ? (
-                <DropdownMenuItem onClick={onView}>View note</DropdownMenuItem>
-              ) : (
-                <>
-                  <DropdownMenuItem onClick={onEdit}>Edit</DropdownMenuItem>
-                  {isSignable(record) ? (
-                    <DropdownMenuItem onClick={onSign}>Sign note</DropdownMenuItem>
-                  ) : null}
-                </>
-              )}
-            </DropdownMenuGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
+    <div className="session-record-row grid items-start gap-x-4 gap-y-1 border-b border-border py-3 last:border-b-0">
+      <div className="session-record-date tabular-nums">
+        <p className="font-medium">{formatDate(record.sessionDate)}</p>
+        <p className="text-[0.8125rem] text-muted-foreground">
+          {sessionTime(record.sessionDate)} · {formatEnum(record.modality)}
+        </p>
       </div>
-      {showDivider ? <Separator /> : null}
+      <div className="session-record-summary min-w-0">
+        <p className="max-w-[75ch] break-words">
+          {record.summary ?? <span className="text-muted-foreground">No summary yet.</span>}
+        </p>
+        <SignatureLine record={record} signerName={signerName} />
+      </div>
+      <div className="session-record-attendance">
+        <StatusText status={record.attendanceStatus} normal="ATTENDED" />
+      </div>
+      <div className="session-record-note">
+        <StatusText status={record.noteStatus} normal="SIGNED" />
+      </div>
+      <DropdownMenu>
+        <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" className="session-record-actions" />}>
+          <MoreHorizontalIcon />
+          <span className="sr-only">Session record actions</span>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuGroup>
+            <DropdownMenuLabel>Session record</DropdownMenuLabel>
+            {record.noteStatus === "SIGNED" ? (
+              <DropdownMenuItem onClick={onView}>View note</DropdownMenuItem>
+            ) : (
+              <>
+                <DropdownMenuItem onClick={onEdit}>Edit</DropdownMenuItem>
+                {isSignable(record) ? (
+                  <DropdownMenuItem onClick={onSign}>Sign note</DropdownMenuItem>
+                ) : null}
+              </>
+            )}
+          </DropdownMenuGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
   );
 }
 
 function CarePlanSummary({ carePlan, onViewAllGoals }: { carePlan: CarePlan; onViewAllGoals: () => void }) {
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6 border-t border-border pt-4">
+      <dl className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_10rem_10rem]">
+        <Detail label="Therapeutic focus"><span className="block max-w-[75ch] font-normal">{carePlan.therapeuticFocus}</span></Detail>
+        <Detail label="Frequency">{carePlan.plannedFrequency}</Detail>
+        <Detail label="Next review">{formatDate(carePlan.reviewDate)}</Detail>
+      </dl>
       <div>
-        <p className="type-label text-muted-foreground">Therapeutic focus</p>
-        <p className="mt-2 text-sm leading-6">{carePlan.therapeuticFocus}</p>
+        <h3 className="border-b border-border pb-1.5 text-[0.8125rem] font-medium text-muted-foreground">Objectives</h3>
+        <div className="care-plan-preview">
+          {carePlan.goals.map((goal) => <GoalRow key={goal.id} goal={goal} />)}
+        </div>
+        {carePlan.goals.length > 1 ? (
+          <Button variant="ghost" size="sm" className="-ml-3 mt-2" onClick={onViewAllGoals}>
+            View all {carePlan.goals.length} objectives
+          </Button>
+        ) : null}
       </div>
-      <div className="grid overflow-hidden rounded-xl border border-border/70 bg-surface-subtle divide-y divide-border/70 sm:grid-cols-2 sm:divide-x sm:divide-y-0">
-        <CaseMetadata label="Frequency" value={carePlan.plannedFrequency} />
-        <CaseMetadata label="Review" value={formatDate(carePlan.reviewDate)} />
-      </div>
-      <div className="care-plan-preview flex flex-col">
-        {carePlan.goals.map((goal, index) => (
-          <div key={goal.id} className="care-plan-goal py-4 first:pt-0 last:pb-0">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className="line-clamp-2 text-sm font-semibold">{goal.description}</p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {goal.targetDate ? `Target ${formatDate(goal.targetDate)}` : "No target date"}
-                </p>
-              </div>
-              <StatusBadge status={goal.status} />
-            </div>
-            <Progress className="mt-4" value={goal.progressPercentage} />
-            <p className="mt-1 text-xs text-muted-foreground">
-              {goal.progressPercentage}% complete
-            </p>
-            {index < carePlan.goals.length - 1 ? <Separator className="mt-4" /> : null}
-          </div>
-        ))}
-      </div>
-      {carePlan.goals.length > 1 ? (
-        <Button variant="ghost" size="sm" className="w-fit px-0" onClick={onViewAllGoals}>
-          View all {carePlan.goals.length} objectives
-        </Button>
-      ) : null}
     </div>
   );
 }
@@ -1028,65 +923,30 @@ function CarePlanSummary({ carePlan, onViewAllGoals }: { carePlan: CarePlan; onV
 function CarePlanGoalsDialog({ carePlan }: { carePlan: CarePlan }) {
   return (
     <div className="flex max-h-[55dvh] flex-col overflow-y-auto">
-      {carePlan.goals.map((goal, index) => (
-        <div key={goal.id} className="py-5 first:pt-0 last:pb-0">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-sm font-semibold">{goal.description}</p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {goal.targetDate ? `Target ${formatDate(goal.targetDate)}` : "No target date"}
-              </p>
-            </div>
-            <StatusBadge status={goal.status} />
-          </div>
-          <Progress className="mt-4" value={goal.progressPercentage} />
-          <p className="mt-1 text-xs text-muted-foreground">{goal.progressPercentage}% complete</p>
-          {index < carePlan.goals.length - 1 ? <Separator className="mt-5" /> : null}
+      {carePlan.goals.map((goal) => <GoalRow key={goal.id} goal={goal} />)}
+    </div>
+  );
+}
+
+function GoalRow({ goal }: { goal: CareGoal }) {
+  return (
+    <div className="care-plan-goal border-b border-border py-3 last:border-b-0">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="break-words font-medium">{goal.description}</p>
+          <p className="text-[0.8125rem] text-muted-foreground tabular-nums">
+            {goal.targetDate ? `Target ${formatDate(goal.targetDate)}` : "No target date"} · {goal.progressPercentage}% complete
+          </p>
         </div>
-      ))}
-    </div>
-  );
-}
-
-function CaseMetadata({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="min-w-0 px-3 py-3 sm:px-4">
-      <p className="type-label text-muted-foreground">{label}</p>
-      <p className="mt-2 text-sm font-semibold">{value}</p>
-    </div>
-  );
-}
-
-function EmptyClinicalState() {
-  return (
-    <div className="flex min-h-72 flex-col items-center justify-center gap-4 rounded-xl border border-border bg-muted/35 p-8 text-center">
-      <span className="flex size-14 items-center justify-center rounded-full bg-secondary text-secondary-foreground">
-        <ClipboardListIcon className="size-6" />
-      </span>
-      <div className="flex max-w-sm flex-col gap-2">
-        <p className="text-base font-medium">No clinical cases yet</p>
-        <p className="text-sm leading-6 text-muted-foreground">
-          Create a case from an existing patient to begin the clinical record.
-        </p>
+        <StatusBadge status={goal.status} />
       </div>
+      <Progress className="mt-2" value={goal.progressPercentage} aria-label={goal.description} />
     </div>
   );
 }
 
-function patientName(patient: Patient | undefined, fallback: string) {
-  if (!patient) {
-    return fallback;
-  }
-  return patient.preferredName || patient.fullName;
-}
-
-function patientInitials(patient?: Patient) {
-  return (patient?.fullName ?? "Patient")
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join("");
+function completedGoals(carePlan: CarePlan) {
+  return carePlan.goals.filter((goal) => goal.progressPercentage >= 100).length;
 }
 
 function patientContext(patient?: Patient) {
@@ -1103,10 +963,6 @@ function ageFromDate(value: string) {
   const hasHadBirthday = now.getMonth() > birthDate.getMonth() || (now.getMonth() === birthDate.getMonth() && now.getDate() >= birthDate.getDate());
   if (!hasHadBirthday) age -= 1;
   return age;
-}
-
-function formatDate(value: string) {
-  return new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" }).format(new Date(value));
 }
 
 function isNotFound(error: Error) {
