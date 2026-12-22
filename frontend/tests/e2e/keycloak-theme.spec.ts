@@ -2,8 +2,8 @@ import { expect, test, type Page } from "@playwright/test";
 
 // The clinicflow login theme (docker/keycloak/themes) as a browser renders it: Keycloak's pages must
 // read as the app's /login and /register pages, in its colours and fonts, served by Keycloak alone.
-const primary = "rgb(23, 75, 58)";
-const danger = "rgb(163, 50, 40)";
+const primary = "rgb(24, 24, 27)";
+const danger = "rgb(180, 35, 24)";
 
 async function openSignIn(page: Page) {
   await page.goto("/api/auth/login");
