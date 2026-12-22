@@ -307,7 +307,7 @@ test.describe("psychologist workspace shell", () => {
     await page.goto("/dashboard");
 
     // Assert
-    await expect(page.getByRole("button", { name: "Schedule", exact: true })).toHaveCount(1);
+    await expect(page.getByRole("button", { name: "Schedule session", exact: true })).toHaveCount(1);
   });
 
   test("hides the System area from psychologists", async ({ workspacePage: page }) => {

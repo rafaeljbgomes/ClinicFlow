@@ -27,7 +27,6 @@
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
 
-  --color-clinical-blue: var(--clinical-blue);
   --color-surface-container-low: var(--surface-container-low);
   --color-surface-container-lowest: var(--surface-container-lowest);
   --color-surface-container: var(--surface-container);
@@ -54,104 +53,103 @@
 
 :root {
   --font-sans-family: var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif;
+  /* Only the sign-in and registration pages still use the display serif; they get their own pass (DESIGN.md). */
   --font-display-family: var(--font-instrument-serif), Georgia, serif;
   --font-mono-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
-  --background: #f4f3ee;
-  --foreground: #171b19;
-  
+  --background: #ffffff;
+  --foreground: #18181b;
+
   --card: #ffffff;
-  --card-foreground: #171b19;
+  --card-foreground: #18181b;
   --popover: #ffffff;
-  --popover-foreground: #171b19;
-  
-  --primary: #174b3a;
+  --popover-foreground: #18181b;
+
+  --primary: #18181b;
   --primary-foreground: #ffffff;
-  --secondary: #e4efe9;
-  --secondary-foreground: #174b3a;
-  
-  --muted: #eeefeb;
-  --muted-foreground: #5c665f;
-  
-  --accent: #e4efe9;
-  --accent-foreground: #174b3a;
-  
-  --destructive: oklch(0.51 0.19 28);
-  --destructive-foreground: oklch(0.99 0 0);
-  
-  --border: #d8ddd9;
+  --secondary: #f4f4f5;
+  --secondary-foreground: #18181b;
+
+  --muted: #f4f4f5;
+  --muted-foreground: #52525b;
+
+  --accent: #f4f4f5;
+  --accent-foreground: #18181b;
+
+  --destructive: #b42318;
+  --destructive-foreground: #ffffff;
+
+  --border: #e4e4e7;
   --input: #ffffff;
-  --ring: #2a765b;
-  --radius: 1.25rem;
-  
-  /* Additional tokens */
-  --clinical-blue: #2a765b;
-  --status-success-bg: #e4efe9;
-  --status-success-fg: #215b47;
-  --status-warning-bg: #f6eddf;
-  --status-warning-fg: #8b5a20;
-  --status-danger-bg: #f9e7e4;
-  --status-danger-fg: #a33228;
-  --status-info-bg: #e8eef5;
-  --status-info-fg: #426481;
-  --surface-container-low: #f4f3ee;
+  --ring: #18181b;
+  --radius: 0.75rem;
+
+  /* Status pairs: colour marks state only, and always comes with a text label (DESIGN.md). */
+  --status-success-bg: #ecfdf3;
+  --status-success-fg: #067647;
+  --status-warning-bg: #fffaeb;
+  --status-warning-fg: #93370d;
+  --status-danger-bg: #fef3f2;
+  --status-danger-fg: #b42318;
+  --status-info-bg: #eff8ff;
+  --status-info-fg: #175cd3;
+  --surface-container-low: #ffffff;
   --surface-container-lowest: #ffffff;
-  --surface-container: #eeefeb;
-  --surface-container-high: #e6e8e3;
-  --surface-container-highest: #dcdfd9;
-  --surface-subtle: #fafbf8;
-  --on-surface-variant: #5c665f;
+  --surface-container: #f4f4f5;
+  --surface-container-high: #ececee;
+  --surface-container-highest: #e4e4e7;
+  --surface-subtle: #fafafa;
+  --on-surface-variant: #52525b;
 
   --type-display: clamp(3rem, 6vw, 4.5rem);
-  --type-page-title: clamp(2.75rem, 5vw, 3.75rem);
-  --type-section-title: 1.125rem;
+  --type-page-title: 1.5rem;
+  --type-section-title: 0.9375rem;
   --type-body: 0.9375rem;
   --type-metadata: 0.8125rem;
-  --type-label: 0.6875rem;
+  --type-label: 0.75rem;
 }
 
 .dark {
-  --background: #111513;
-  --foreground: #f5f7f3;
-  
-  --card: #1b211e;
-  --card-foreground: #f5f7f3;
-  --popover: #202722;
-  --popover-foreground: #f5f7f3;
-  
-  --primary: #d9eee2;
-  --primary-foreground: #123528;
-  --secondary: #26342d;
-  --secondary-foreground: #d9eee2;
-  
-  --muted: #252c28;
-  --muted-foreground: #b8c1ba;
-  
-  --accent: #2b3b32;
-  --accent-foreground: #f5f7f3;
+  --background: #0f0f10;
+  --foreground: #fafafa;
 
-  --destructive: #f04438;
-  --destructive-foreground: #ffffff;
-  
-  --border: #39453e;
-  --input: #202722;
-  --ring: #9fd2b9;
+  --card: #0f0f10;
+  --card-foreground: #fafafa;
+  --popover: #18181b;
+  --popover-foreground: #fafafa;
 
-  --clinical-blue: #9fd2b9;
-  --status-success-bg: #213d30;
-  --status-success-fg: #b9e0ca;
-  --status-warning-bg: #493722;
-  --status-warning-fg: #f2ca95;
-  --status-danger-bg: #4c2926;
-  --status-danger-fg: #ffc1bb;
-  --status-info-bg: #283849;
-  --status-info-fg: #c8def4;
-  --surface-container-low: #111513;
-  --surface-container-lowest: #171c19;
-  --surface-container: #1b211e;
-  --surface-container-high: #252c28;
-  --surface-container-highest: #303a34;
-  --surface-subtle: #1f2722;
-  --on-surface-variant: #b8c1ba;
+  --primary: #fafafa;
+  --primary-foreground: #18181b;
+  --secondary: #1f1f22;
+  --secondary-foreground: #fafafa;
+
+  --muted: #1f1f22;
+  --muted-foreground: #a1a1aa;
+
+  --accent: #1f1f22;
+  --accent-foreground: #fafafa;
+
+  --destructive: #fda29b;
+  --destructive-foreground: #18181b;
+
+  --border: #2a2a2e;
+  --input: #161618;
+  --ring: #fafafa;
+
+  --status-success-bg: #0d2b1d;
+  --status-success-fg: #75e0a7;
+  --status-warning-bg: #36260b;
+  --status-warning-fg: #fec84b;
+  --status-danger-bg: #3a1714;
+  --status-danger-fg: #fda29b;
+  --status-info-bg: #102a4c;
+  --status-info-fg: #84caff;
+  --surface-container-low: #0f0f10;
+  --surface-container-lowest: #161618;
+  --surface-container: #18181b;
+  --surface-container-high: #1f1f22;
+  --surface-container-highest: #2a2a2e;
+  --surface-subtle: #161618;
+  --on-surface-variant: #a1a1aa;
 }
 
 @layer base {
@@ -161,6 +159,9 @@
   body {
     @apply bg-surface-container-low text-foreground font-sans antialiased overflow-x-hidden;
     background: var(--surface-container-low);
+    /* 15 px body: the product scale in DESIGN.md (body 15, secondary 13, small 12). */
+    font-size: var(--type-body);
+    line-height: 1.5;
     min-height: 100vh;
   }
   
@@ -170,10 +171,10 @@
 }
 
 .font-display { font-family: var(--font-display-family); }
-.type-page-title { font-family: var(--font-display-family); font-size: var(--type-page-title); line-height: .95; letter-spacing: -.04em; }
-.type-section-title { font-size: var(--type-section-title); line-height: 1.25; letter-spacing: -.02em; }
-.type-metadata { font-size: var(--type-metadata); line-height: 1.25; }
-.type-label { font-size: var(--type-label); line-height: 1.25; letter-spacing: .08em; text-transform: uppercase; }
+.type-page-title { font-size: var(--type-page-title); line-height: 1.25; font-weight: 600; letter-spacing: -.015em; }
+.type-section-title { font-size: var(--type-section-title); line-height: 1.4; font-weight: 600; }
+.type-metadata { font-size: var(--type-metadata); line-height: 1.45; }
+.type-label { font-size: var(--type-label); line-height: 1.35; font-weight: 500; }
 
 .case-work-panel,
 .session-record-list { container-type: inline-size; }

@@ -222,7 +222,7 @@ function CarePlanHistoryCard({ carePlan }: { carePlan: CarePlan }) {
             </div>
             <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted">
               <div
-                className="h-full rounded-full bg-clinical-blue"
+                className="h-full rounded-full bg-primary"
                 style={{ width: `${goal.progressPercentage}%` }}
               />
             </div>

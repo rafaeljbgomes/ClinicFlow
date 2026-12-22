@@ -85,7 +85,7 @@ export function DashboardShell({ children, user }: { children: React.ReactNode; 
   }
 
   return (
-    <div className="min-h-screen bg-surface-container-low">
+    <div className="min-h-screen bg-background">
       <DesktopSidebar
         isLoading={false}
         navItems={navItems}
@@ -102,9 +102,8 @@ export function DashboardShell({ children, user }: { children: React.ReactNode; 
         onLogout={logout}
       />
 
-      <div className="min-h-screen xl:pl-72">
-        <main className="mx-auto flex w-full max-w-[1440px] flex-col gap-8 px-5 py-6 sm:px-8 lg:px-10 lg:py-8">
-          <WorkspaceHeader isAdmin={isAdmin} />
+      <div className="min-h-screen xl:pl-60">
+        <main className="flex w-full max-w-[1200px] flex-col gap-8 px-4 py-5 sm:px-6 sm:py-6 xl:px-10 xl:py-8">
           {children}
         </main>
       </div>
@@ -126,18 +125,21 @@ function DesktopSidebar({
   onLogout: () => Promise<void>;
 }) {
   return (
-    <aside className="fixed left-0 top-0 hidden h-screen w-72 xl:block">
-      <div className="flex h-full flex-col border-r border-border bg-card p-5 shadow-[8px_0_32px_rgb(23_27_25/0.03)]">
+    <aside className="fixed left-0 top-0 hidden h-screen w-60 xl:block">
+      <div className="flex h-full flex-col border-r border-border bg-surface-subtle px-3 py-4">
         <BrandBlock role={user?.role} />
 
-        <nav className="mt-10 flex flex-1 flex-col gap-1.5">
+        <nav aria-label="Main" className="mt-5 flex flex-1 flex-col gap-0.5">
           {navItems.map((item) => (
             <NavLink key={item.href} item={item} pathname={pathname} />
           ))}
         </nav>
 
-        <div className="mt-6 border-t border-border pt-5">
-          {isLoading ? <Skeleton className="h-14 rounded-xl" /> : <AccountMenu user={user} onLogout={onLogout} />}
+        <div className="mt-6 flex items-center gap-1 border-t border-border pt-3">
+          <div className="min-w-0 flex-1">
+            {isLoading ? <Skeleton className="h-12 rounded-lg" /> : <AccountMenu user={user} onLogout={onLogout} />}
+          </div>
+          <ThemeToggle variant="ghost" />
         </div>
       </div>
     </aside>
@@ -158,32 +160,32 @@ function MobileHeader({
   onLogout: () => Promise<void>;
 }) {
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border bg-card/95 px-4 backdrop-blur-xl xl:hidden">
+    <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-background px-3 xl:hidden">
       <Sheet>
         <SheetTrigger render={<Button variant="ghost" size="icon" />}>
           <MenuIcon />
           <span className="sr-only">Open navigation</span>
         </SheetTrigger>
-        <SheetContent side="left" className="flex w-72 p-5">
+        <SheetContent side="left" className="flex w-72 p-4">
           <SheetHeader className="text-left">
             <SheetTitle>ClinicFlow</SheetTitle>
             <SheetDescription>{user?.role === "ADMIN" ? "System console" : "Practice workspace"}</SheetDescription>
           </SheetHeader>
-          <nav className="mt-8 flex flex-1 flex-col gap-1.5">
+          <nav aria-label="Main" className="mt-6 flex flex-1 flex-col gap-0.5">
             {navItems.map((item) => (
               <NavLink key={item.href} item={item} pathname={pathname} />
             ))}
           </nav>
-          <div className="border-t border-border pt-5">
-            {isLoading ? <Skeleton className="h-14 rounded-xl" /> : <AccountMenu user={user} onLogout={onLogout} />}
+          <div className="flex items-center gap-1 border-t border-border pt-3">
+            <div className="min-w-0 flex-1">
+              {isLoading ? <Skeleton className="h-12 rounded-lg" /> : <AccountMenu user={user} onLogout={onLogout} />}
+            </div>
+            <ThemeToggle variant="ghost" />
           </div>
         </SheetContent>
       </Sheet>
 
-      <Link href={homeForRole(user?.role)} className="flex items-center gap-2 text-sm font-semibold">
-        <span className="flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground">
-          <HeartPulseIcon className="size-4" />
-        </span>
+      <Link href={homeForRole(user?.role)} className="rounded-md px-1 text-[0.9375rem] font-semibold tracking-[-0.01em]">
         ClinicFlow
       </Link>
 
@@ -196,31 +198,12 @@ function MobileHeader({
   );
 }
 
-function WorkspaceHeader({ isAdmin }: { isAdmin: boolean }) {
-  return (
-    <div className="hidden items-center justify-between border-b border-border pb-4 xl:flex">
-      <div className="flex items-center gap-2.5">
-        <span className="size-2 rounded-full bg-clinical-blue" />
-        <span className="text-sm font-medium text-muted-foreground">
-          {isAdmin ? "Admin console" : "Practice workspace"}
-        </span>
-      </div>
-      <ThemeToggle />
-    </div>
-  );
-}
-
 function BrandBlock({ role }: { role?: Role }) {
   return (
-    <Link href={homeForRole(role)} className="flex items-center gap-3 rounded-xl px-1 py-1">
-      <span className="flex size-11 items-center justify-center rounded-full bg-primary text-primary-foreground">
-        <HeartPulseIcon className="size-5" />
-      </span>
-      <span className="min-w-0">
-        <span className="block text-base font-semibold tracking-tight">ClinicFlow</span>
-        <span className="block text-xs text-muted-foreground">
-          {role === "ADMIN" ? "System console" : "Practice workspace"}
-        </span>
+    <Link href={homeForRole(role)} className="block rounded-md px-2.5 py-1">
+      <span className="block text-[0.9375rem] font-semibold tracking-[-0.01em]">ClinicFlow</span>
+      <span className="block text-xs text-muted-foreground">
+        {role === "ADMIN" ? "System console" : "Practice workspace"}
       </span>
     </Link>
   );
@@ -237,7 +220,7 @@ function AccountMenu({
 }) {
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant={compact ? "outline" : "ghost"} size={compact ? "icon-sm" : "default"} className={compact ? undefined : "h-auto w-full justify-start px-2 py-2"} />}>
+      <DropdownMenuTrigger render={<Button variant={compact ? "outline" : "ghost"} size={compact ? "icon-sm" : "default"} className={compact ? undefined : "h-auto w-full justify-start px-2 py-1.5"} />}>
         <AvatarInitials name={user?.fullName} compact={compact} />
         {!compact ? <span className="min-w-0 text-left"><span className="block truncate text-sm font-semibold">{user?.fullName ?? "Account"}</span><span className="block truncate text-xs font-normal text-muted-foreground">{user?.email ?? "Account settings"}</span></span> : null}
       </DropdownMenuTrigger>
@@ -262,8 +245,8 @@ function AvatarInitials({ compact = false, name }: { compact?: boolean; name?: s
   return (
     <span
       className={cn(
-        "flex shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold text-secondary-foreground",
-        compact ? "size-7" : "size-9"
+        "flex shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-foreground",
+        compact ? "size-7" : "size-8"
       )}
     >
       {initials(name)}
@@ -279,8 +262,8 @@ function NavLink({ item, pathname }: { item: NavItem; pathname: string }) {
     <Link
       href={item.href}
       className={cn(
-        "flex h-11 items-center gap-3 rounded-xl px-3.5 text-sm font-medium text-muted-foreground transition-all duration-150 hover:bg-secondary/65 hover:text-primary focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/25",
-        active && "bg-primary text-primary-foreground shadow-[0_5px_14px_rgb(23_75_58/18%)] hover:bg-primary hover:text-primary-foreground"
+        "flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-muted-foreground transition-colors duration-150 ease-out hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+        active && "bg-muted font-semibold text-foreground"
       )}
       aria-current={active ? "page" : undefined}
     >

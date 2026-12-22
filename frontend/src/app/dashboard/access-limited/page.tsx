@@ -8,7 +8,7 @@ export default async function PatientAccessPage() {
   return (
     <section className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
       <div className="space-y-3">
-        <p className="text-sm font-medium text-clinical-blue">Patient access</p>
+        <p className="text-sm font-medium text-muted-foreground">Patient access</p>
         <h1 className="font-display max-w-2xl text-5xl leading-[0.95] tracking-[-0.04em] sm:text-6xl">
           Your care stays between you and your clinician.
         </h1>

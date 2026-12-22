@@ -17,7 +17,7 @@ function Card({
       data-size={size}
       data-tone={tone}
       className={cn(
-        "group/card flex flex-col gap-6 overflow-hidden rounded-[20px] border border-border/70 bg-card py-6 text-sm text-card-foreground shadow-[0_10px_28px_rgb(23_27_25/0.035)] has-data-[slot=card-footer]:pb-0 has-[>img:first-child]:pt-0 data-[size=sm]:gap-4 data-[size=sm]:py-5 data-[size=sm]:has-data-[slot=card-footer]:pb-0 data-[tone=quiet]:border-transparent data-[tone=quiet]:bg-card/80 data-[tone=quiet]:shadow-none data-[tone=inset]:border-border/60 data-[tone=inset]:bg-surface-subtle data-[tone=inset]:shadow-none *:[img:first-child]:rounded-t-[20px] *:[img:last-child]:rounded-b-[20px]",
+        "group/card flex flex-col gap-6 overflow-hidden rounded-xl border border-border bg-card py-6 text-sm text-card-foreground has-data-[slot=card-footer]:pb-0 has-[>img:first-child]:pt-0 data-[size=sm]:gap-4 data-[size=sm]:py-5 data-[size=sm]:has-data-[slot=card-footer]:pb-0 data-[tone=inset]:bg-surface-subtle *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl",
         className
       )}
       {...props}
@@ -30,7 +30,7 @@ function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="card-header"
       className={cn(
-        "group/card-header @container/card-header grid auto-rows-min items-start gap-1.5 rounded-t-[20px] px-6 group-data-[size=sm]/card:px-5 has-data-[slot=card-action]:grid-cols-[1fr_auto] has-data-[slot=card-description]:grid-rows-[auto_auto] [.border-b]:pb-6 group-data-[size=sm]/card:[.border-b]:pb-4",
+        "group/card-header @container/card-header grid auto-rows-min items-start gap-1.5 rounded-t-xl px-6 group-data-[size=sm]/card:px-5 has-data-[slot=card-action]:grid-cols-[1fr_auto] has-data-[slot=card-description]:grid-rows-[auto_auto] [.border-b]:pb-6 group-data-[size=sm]/card:[.border-b]:pb-4",
         className
       )}
       {...props}
@@ -43,7 +43,7 @@ function CardTitle({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="card-title"
       className={cn(
-        "font-sans text-lg font-semibold tracking-tight text-foreground group-data-[size=sm]/card:text-base",
+        "font-sans text-[0.9375rem] leading-snug font-semibold text-foreground",
         className
       )}
       {...props}
@@ -89,7 +89,7 @@ function CardFooter({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="card-footer"
       className={cn(
-        "flex items-center rounded-b-[20px] border-t bg-muted/45 p-6 group-data-[size=sm]/card:p-5",
+        "flex items-center rounded-b-xl border-t bg-muted/45 p-6 group-data-[size=sm]/card:p-5",
         className
       )}
       {...props}

@@ -10,7 +10,7 @@ export function StatusBadge({ status }: { status: string }) {
     <Badge
       variant="outline"
       className={cn(
-        "h-6 gap-1.5 rounded-full border-transparent px-2.5 text-[0.68rem] font-medium tracking-[0.01em]",
+        "h-[22px] rounded-md border-transparent px-2 text-xs font-medium",
         tone === "success" && "bg-[var(--status-success-bg)] text-[var(--status-success-fg)]",
         tone === "warning" && "bg-[var(--status-warning-bg)] text-[var(--status-warning-fg)]",
         tone === "danger" && "bg-[var(--status-danger-bg)] text-[var(--status-danger-fg)]",
@@ -18,7 +18,6 @@ export function StatusBadge({ status }: { status: string }) {
         tone === "neutral" && "bg-muted text-muted-foreground"
       )}
     >
-      <span className="size-1 rounded-full bg-current" />
       {formatEnum(status)}
     </Badge>
   );
