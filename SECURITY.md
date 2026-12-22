@@ -3,7 +3,7 @@
 ## System and Scope
 
 ClinicFlow is an actively developed cloud-native therapy-practice platform
-prototype. It contains a Next.js backend-for-frontend, five Spring Boot
+prototype. It contains a Next.js backend-for-frontend, four Spring Boot
 services, PostgreSQL databases, RabbitMQ messaging, Docker Compose, Helm
 charts, local Kubernetes resources, GitHub Actions workflows, and local Jenkins
 CI pipelines.
