@@ -2,22 +2,13 @@
 
 import { useState } from "react";
 import useSWR from "swr";
-import { ActivityIcon, RefreshCwIcon, SearchIcon, ServerIcon, UserRoundIcon } from "lucide-react";
-import { ErrorAlert } from "@/components/error-alert";
+import { Detail, InlineError, RowsSkeleton, Section } from "@/components/section";
 import { SectionHeader } from "@/components/section-header";
-import { StatusBadge } from "@/components/status-badge";
+import { StatusText } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
 import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
 import { apiFetch, referenceDataOptions, swrFetcher } from "@/lib/api-client";
+import { formatEnum } from "@/lib/format";
 import type { DirectoryUser, SystemHealth, UserView } from "@/lib/types";
 
 export default function SystemPage() {
@@ -25,7 +16,7 @@ export default function SystemPage() {
   const [inspectedUser, setInspectedUser] = useState<DirectoryUser | null>(null);
   const [lookupError, setLookupError] = useState<string | null>(null);
   const currentUser = useSWR<UserView>("/api/auth/me", swrFetcher, referenceDataOptions);
-  const { data, error, isLoading, isValidating, mutate } = useSWR<SystemHealth>(
+  const { data, error, isValidating, mutate } = useSWR<SystemHealth>(
     "/api/system/health",
     swrFetcher,
     { refreshInterval: 15000 }
@@ -42,104 +33,63 @@ export default function SystemPage() {
   }
 
   if (currentUser.isLoading) {
-    return <Skeleton className="h-48 rounded-[28px]" />;
+    return <RowsSkeleton />;
   }
 
   if (currentUser.data?.role !== "ADMIN") {
-    return (
-      <>
-        <SectionHeader
-          title="Settings"
-          description="System telemetry is reserved for admin users."
-        />
-        <Card>
-          <CardHeader>
-            <CardTitle>Workspace settings</CardTitle>
-            <CardDescription>
-              Your workspace is focused on patients, sessions, and messages.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm text-muted-foreground">
-              No platform health information is shown for this role.
-            </p>
-          </CardContent>
-        </Card>
-      </>
-    );
+    return <SectionHeader title="System" description="Platform health is only available to administrators." />;
   }
 
   return (
     <>
       <SectionHeader
         title="System"
-        description="Admin-only platform health checked server-side through the BFF."
         actions={
           <Button variant="outline" onClick={() => mutate()} disabled={isValidating}>
-            <RefreshCwIcon data-icon="inline-start" />
             Refresh
           </Button>
         }
       />
 
-      {error ? <ErrorAlert message={error.message} /> : null}
+      <Section title="Services">
+        {error ? <InlineError message="Service status couldn't be loaded." onRetry={() => mutate()} /> : null}
+        {!data ? (
+          error ? null : <RowsSkeleton rows={4} />
+        ) : (
+          <div className="border-t border-border">
+            {data.services.map((service) => (
+              <div key={service.service} className="grid min-h-12 grid-cols-[minmax(0,1fr)_auto_5rem] items-center gap-3 border-b border-border py-2 last:border-b-0">
+                <span className="min-w-0">
+                  <span className="block font-medium">{service.label}</span>
+                  <span className="block text-[0.8125rem] text-muted-foreground">{service.service}-service</span>
+                </span>
+                <span className="text-[0.8125rem] text-muted-foreground tabular-nums">
+                  {service.latencyMs === undefined ? "–" : `${service.latencyMs} ms`}
+                </span>
+                <span className="justify-self-end"><StatusText status={service.status} normal="UP" /></span>
+              </div>
+            ))}
+          </div>
+        )}
+      </Section>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Service status</CardTitle>
-          <CardDescription>Operational health for the deployed backend services.</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col">
-          {isLoading
-            ? Array.from({ length: 4 }).map((_, index) => (
-                <Skeleton key={index} className="mb-3 h-16 rounded-[20px]" />
-              ))
-            : (data?.services ?? []).map((service, index, services) => (
-                <div key={service.service} className="flex flex-col">
-                  <div className="flex items-center justify-between gap-4 py-4">
-                    <div className="flex min-w-0 items-center gap-3">
-                      <div className="flex size-10 items-center justify-center rounded-full bg-secondary text-secondary-foreground">
-                        <ServerIcon />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="font-medium">{service.label}</p>
-                        <p className="text-sm text-muted-foreground">{service.service}-service</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-4">
-                      <div className="hidden items-center gap-2 text-sm text-muted-foreground sm:flex">
-                        <ActivityIcon />
-                        <span>{service.latencyMs ?? 0} ms via BFF</span>
-                      </div>
-                      <StatusBadge status={service.status} />
-                    </div>
-                  </div>
-                  {index < services.length - 1 ? <Separator /> : null}
-                </div>
-              ))}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>User access lookup</CardTitle>
-          <CardDescription>Inspect a Keycloak account by UUID without exposing the full user directory.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-5">
-          <form className="flex flex-col gap-3 sm:flex-row" onSubmit={(event) => { event.preventDefault(); void inspectUser(); }}>
-            <Input value={userId} onChange={(event) => setUserId(event.target.value)} placeholder="User UUID" className="font-mono text-xs" />
-            <Button type="submit" disabled={!userId.trim()}><SearchIcon data-icon="inline-start" />Inspect</Button>
+      <Section title="User lookup">
+        <div className="flex flex-col gap-4 border-t border-border pt-4">
+          <form className="flex max-w-2xl flex-col gap-2 sm:flex-row" onSubmit={(event) => { event.preventDefault(); void inspectUser(); }}>
+            <Input value={userId} onChange={(event) => setUserId(event.target.value)} placeholder="User UUID" aria-label="User UUID" className="font-mono text-xs" />
+            <Button type="submit" disabled={!userId.trim()}>Inspect</Button>
           </form>
-          {lookupError ? <ErrorAlert message={lookupError} /> : null}
+          {lookupError ? <p role="alert" className="text-[0.8125rem] text-destructive">{lookupError}</p> : null}
           {inspectedUser ? (
-            <div className="flex flex-col gap-4 rounded-[20px] bg-muted/55 p-4 sm:flex-row sm:items-center">
-              <span className="flex size-11 items-center justify-center rounded-full bg-secondary text-secondary-foreground"><UserRoundIcon /></span>
-              <div className="min-w-0 flex-1"><p className="font-medium">{inspectedUser.fullName}</p><p className="truncate text-sm text-muted-foreground">{inspectedUser.email}</p></div>
-              <div className="flex items-center gap-2"><StatusBadge status={inspectedUser.role ?? "NO_ROLE"} /><StatusBadge status={inspectedUser.enabled ? "ACTIVE" : "INACTIVE"} /></div>
-            </div>
+            <dl className="grid max-w-2xl gap-4 sm:grid-cols-2">
+              <Detail label="Name">{inspectedUser.fullName}</Detail>
+              <Detail label="Email">{inspectedUser.email}</Detail>
+              <Detail label="Role">{inspectedUser.role ? formatEnum(inspectedUser.role) : "No role"}</Detail>
+              <Detail label="Status">{inspectedUser.enabled ? "Enabled" : "Disabled"}</Detail>
+            </dl>
           ) : null}
-        </CardContent>
-      </Card>
+        </div>
+      </Section>
     </>
   );
 }

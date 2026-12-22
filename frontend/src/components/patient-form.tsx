@@ -19,6 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { formatEnum } from "@/lib/format";
 import type { ConsentStatus, ContactPreference, Patient } from "@/lib/types";
 
 const schema = z.object({
@@ -205,7 +206,7 @@ export function PatientForm({
                 }
               >
                 <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Select preference" />
+                  <SelectValue placeholder="Select preference">{formatEnum(field.value)}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   <SelectGroup>
@@ -233,7 +234,7 @@ export function PatientForm({
                 onValueChange={(value) => field.onChange(value as ConsentStatus)}
               >
                 <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Select consent" />
+                  <SelectValue placeholder="Select consent">{formatEnum(field.value)}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   <SelectGroup>

@@ -4,8 +4,8 @@ Decisions for ClinicFlow's interface. The code (`frontend/src/app/globals.css` a
 is the source of truth for values; this file records what was chosen and why. It replaces the earlier
 "Aetheris Clinical" document, which described Manrope and glassmorphism the code never used.
 
-Status: approved 2026-12-21 and built for `/dashboard` (page, shell and global tokens). Other dashboard pages
-inherit the tokens and get their own layout pass later. The sign-in and registration pages (and the Keycloak login
+Status: approved 2026-12-21 and built for every `/dashboard` page (Today first, the others on 2026-12-22). The
+sign-in and registration pages (and the Keycloak login
 theme's layout) still use Instrument Serif for their display line until their own pass; the Keycloak theme's
 colours already follow these tokens (`scripts/ci/tests/keycloak-theme.test.cjs`).
 
@@ -64,6 +64,10 @@ The forest green (`#174b3a`), cream ground (`#f4f3ee`) and the misnamed `clinica
 4 px base: 4, 8, 12, 16, 24, 32, 48. Page padding 24 (16 below 640 px); 32 between page sections; 12–16
 inside rows. Related items sit closer than unrelated ones.
 
+Page width: the content column is at most 1440 px, padding included, and centred in the space beside the sidebar,
+so a wide display shares the spare space between both sides. Inside it everything stays left-aligned. Prose stops
+at 75 characters and settings forms at 40 rem, whatever the page width.
+
 ## Shape (radius by role)
 - Controls (button, input, select): 8 px. Controls are 36 px high (32 px for `sm`, 40 px for `lg`), so forms
   align and controls stay quiet next to the content. Inputs keep 16 px text below 768 px so iOS does not zoom.
@@ -89,6 +93,10 @@ No tinted shadows on buttons or nav items.
   when it opens one thing.
 - **Status badge:** 12 px text, 6 px radius, tinted pair from the status table. Shown only when the state is not
   the normal one (e.g. "Rescheduled", "Pending", "Failed"; not "Scheduled" on an upcoming list).
+- **Status in a table:** under a column heading the normal state is plain muted text ("Granted", "Signed") and only
+  the others get a badge, so a column is never blank and colour still marks the exception (`StatusText`).
+- **Section, empty, error and loading states:** shared in `frontend/src/components/section.tsx`. A failed load says so
+  with "Try again"; it never shows the empty message.
 - **Panel:** one style (border, 12 px radius, no shadow). No nested panels; no "tones".
 
 ## Dashboard (`/dashboard`, psychologist "Today")
@@ -113,3 +121,18 @@ Single most important element: **the next session**.
 - **Order:** the DOM follows the desktop columns (next session, coming up, then needs attention, messages);
   below 1280 px CSS `order` shows needs attention second.
 - **Copy:** no descriptive subtitles under section titles; labels say what the thing is.
+
+## Other workspace pages
+All start with the page title, a count or name under it when there is one, and the page's action on the right.
+Filters sit in one row above the list, and lists sit on the page without a panel.
+
+- **Patients:** one table; the name opens the clinical history. Below 768 px the contact folds under the name and
+  only unusual consent or status is shown.
+- **Calendar:** sessions grouped by day like "Coming up". The normal state is "Scheduled" in the upcoming view and
+  "Completed" in the past view, so a past session nobody closed stands out.
+- **Clinical:** the selected case is the page's one panel (patient, concern, status, care-plan summary); overview,
+  session records and care plan are tabs under it.
+- **Clinical history:** cases and session records in the main column, care plans in the side column.
+- **Messages and Event history:** rows for psychologists, a table for administrators.
+- **Settings:** section title on the left and its content on the right from 1024 px.
+- **System and patient access:** the same sections and rows.

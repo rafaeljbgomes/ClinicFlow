@@ -1,6 +1,5 @@
 "use client";
 
-import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Page } from "@/lib/types";
 
@@ -20,7 +19,7 @@ export function ListPager({
   const lastPage = page.totalPages - 1;
   return (
     <nav aria-label={`${noun} pages`} className="flex items-center justify-between gap-3 pt-4">
-      <p className="text-xs text-muted-foreground" aria-live="polite">
+      <p className="text-[0.8125rem] text-muted-foreground tabular-nums" aria-live="polite">
         Page {page.number + 1} of {page.totalPages} · {page.totalElements} {noun}
       </p>
       <div className="flex items-center gap-2">
@@ -30,7 +29,6 @@ export function ListPager({
           onClick={() => onPageChange(page.number - 1)}
           disabled={disabled || page.number <= 0}
         >
-          <ChevronLeftIcon data-icon="inline-start" />
           Previous
         </Button>
         <Button
@@ -40,7 +38,6 @@ export function ListPager({
           disabled={disabled || page.number >= lastPage}
         >
           Next
-          <ChevronRightIcon data-icon="inline-end" />
         </Button>
       </div>
     </nav>

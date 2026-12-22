@@ -23,13 +23,20 @@ export function StatusBadge({ status }: { status: string }) {
   );
 }
 
+// A status under a column heading or label: the normal state is plain text, anything else gets the badge, so
+// colour only marks what stands out (DESIGN.md).
+export function StatusText({ status, normal }: { status: string; normal: string }) {
+  return status === normal
+    ? <span className="text-[0.8125rem] text-muted-foreground">{formatEnum(status)}</span>
+    : <StatusBadge status={status} />;
+}
+
 function getTone(status: string) {
   if (
     [
       "UP",
       "ACTIVE",
       "SENT",
-      "SCHEDULED",
       "COMPLETED",
       "GRANTED",
       "ACHIEVED",
@@ -46,7 +53,6 @@ function getTone(status: string) {
       "CANCELLED",
       "CANCELED",
       "REVOKED",
-      "DISCHARGED",
       "DISCONTINUED",
       "NO_SHOW",
       "CANCELLED_LATE",
@@ -62,13 +68,12 @@ function getTone(status: string) {
       "DRAFT",
       "WARNING",
       "UNKNOWN",
-      "INTAKE",
       "PAUSED",
     ].includes(status)
   ) {
     return "warning";
   }
-  if (["ONLINE", "IN_PERSON", "IN_PROGRESS", "NOT_STARTED"].includes(status)) {
+  if (["INTAKE", "IN_PROGRESS"].includes(status)) {
     return "info";
   }
 

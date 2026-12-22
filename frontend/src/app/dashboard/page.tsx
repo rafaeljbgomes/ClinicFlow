@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import useSWR, { type SWRResponse } from "swr";
+import { EmptyLine, InlineError, MoreLink, RowsSkeleton, Section } from "@/components/section";
 import { SectionHeader } from "@/components/section-header";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
@@ -25,16 +26,15 @@ import {
   type AttentionItem,
   type PracticeCount,
 } from "@/lib/dashboard-insights";
-import { formatDateTime } from "@/lib/format";
+import { formatDateTime, formatEnum, patientName } from "@/lib/format";
 import { listPath } from "@/lib/list-path";
 import { PATIENT_COUNT_PATH, usePatientLookup } from "@/lib/patient-lookup";
-import type { Appointment, AppointmentType, ClinicalCase, Notification, Page, Patient } from "@/lib/types";
+import type { Appointment, ClinicalCase, Notification, Page, Patient } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const UPCOMING_LIMIT = 8;
 const RECENT_MESSAGE_LIMIT = 3;
 const CLOCK_TICK_MS = 60_000;
-const SESSION_TYPE: Record<AppointmentType, string> = { IN_PERSON: "In person", ONLINE: "Online" };
 
 export default function DashboardPage() {
   const [renderedAt] = useState(() => Date.now());
@@ -125,7 +125,7 @@ export default function DashboardPage() {
       </div>
 
       {/* One column in reading order (next, attention, schedule, messages); two independent columns from xl. */}
-      <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_20rem] xl:gap-x-10">
+      <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_20rem] xl:gap-x-10 2xl:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="contents xl:flex xl:flex-col xl:gap-8">
           <Section title="Next session" className="order-1 xl:order-none">
             {upcoming.error ? (
@@ -142,9 +142,7 @@ export default function DashboardPage() {
           {!upcoming.isLoading && !upcoming.error && nextSession ? (
             <Section title="Coming up" className="order-3 xl:order-none">
               {sessionDays.length === 0 ? (
-                <p className="border-t border-border py-3 text-[0.8125rem] text-muted-foreground">
-                  No other sessions scheduled.
-                </p>
+                <EmptyLine>No other sessions scheduled.</EmptyLine>
               ) : (
                 <div className="flex flex-col gap-6">
                   {sessionDays.map((day) => (
@@ -177,16 +175,14 @@ export default function DashboardPage() {
           >
             {/* Only real items get the box; quiet states stay a plain line, like the other lists. */}
             {attentionSources.some((request) => request.error) ? (
-              <div className="border-t border-border">
-                <InlineError
-                  message="Some items couldn't be loaded."
-                  onRetry={() => attentionSources.forEach((request) => request.mutate())}
-                />
-              </div>
+              <InlineError
+                message="Some items couldn't be loaded."
+                onRetry={() => attentionSources.forEach((request) => request.mutate())}
+              />
             ) : attentionSources.some(isPending) ? (
-              <div className="border-t border-border"><RowsSkeleton rows={3} /></div>
+              <RowsSkeleton rows={3} />
             ) : attentionItems.length === 0 ? (
-              <p className="border-t border-border py-3 text-[0.8125rem] text-muted-foreground">Nothing needs attention.</p>
+              <EmptyLine>Nothing needs attention.</EmptyLine>
             ) : (
               <div className="rounded-xl border border-border px-4 py-1">
                 {attentionItems.map((item) => <AttentionRow key={item.id} item={item} />)}
@@ -196,13 +192,11 @@ export default function DashboardPage() {
 
           <Section title="Recent messages" className="order-4 xl:order-none">
             {recentMessages.error ? (
-              <div className="border-t border-border">
-                <InlineError message="Messages couldn't be loaded." onRetry={() => recentMessages.mutate()} />
-              </div>
+              <InlineError message="Messages couldn't be loaded." onRetry={() => recentMessages.mutate()} />
             ) : recentMessages.isLoading ? (
-              <div className="border-t border-border"><RowsSkeleton rows={3} /></div>
+              <RowsSkeleton rows={3} />
             ) : (recentMessages.data?.content ?? []).length === 0 ? (
-              <p className="border-t border-border py-3 text-[0.8125rem] text-muted-foreground">No messages yet.</p>
+              <EmptyLine>No messages yet.</EmptyLine>
             ) : (
               <div className="border-t border-border">
                 {/* The notification service already returns the newest messages first. */}
@@ -251,28 +245,6 @@ function PracticeCounts({ counts, isLoading }: { counts: PracticeCount[]; isLoad
   );
 }
 
-function Section({
-  title,
-  count,
-  className,
-  children,
-}: {
-  title: string;
-  count?: number | null;
-  className?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <section aria-label={title} className={cn("flex min-w-0 flex-col", className)}>
-      <h2 className="mb-2 flex items-baseline gap-2 text-[0.9375rem] leading-snug font-semibold">
-        {title}
-        {count ? <span className="text-[0.8125rem] font-normal text-muted-foreground tabular-nums">{count}</span> : null}
-      </h2>
-      {children}
-    </section>
-  );
-}
-
 function NextSession({ appointment, patient, now }: { appointment: Appointment; patient?: Patient; now: number }) {
   return (
     <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-4 rounded-xl border border-border p-5 sm:grid-cols-[7.5rem_minmax(0,1fr)_auto] sm:px-6">
@@ -285,7 +257,7 @@ function NextSession({ appointment, patient, now }: { appointment: Appointment; 
       <div className="min-w-0">
         <p className="break-words text-[0.9375rem] font-semibold">{patientName(patient)}</p>
         <p className="flex flex-wrap items-center gap-2 text-[0.8125rem] text-muted-foreground">
-          {SESSION_TYPE[appointment.type]}
+          {formatEnum(appointment.type)}
           {appointment.status !== "SCHEDULED" ? <StatusBadge status={appointment.status} /> : null}
         </p>
       </div>
@@ -309,7 +281,7 @@ function NoUpcomingSessions() {
 }
 
 function SessionRow({ appointment, patient }: { appointment: Appointment; patient?: Patient }) {
-  const type = SESSION_TYPE[appointment.type];
+  const type = formatEnum(appointment.type);
   return (
     <Link
       href="/dashboard/appointments"
@@ -366,17 +338,6 @@ function MessageRow({ message }: { message: Notification }) {
   );
 }
 
-function MoreLink({ href, children }: { href: string; children: React.ReactNode }) {
-  return (
-    <Link
-      href={href}
-      className="mt-3 self-start rounded-sm text-[0.8125rem] font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-    >
-      {children} →
-    </Link>
-  );
-}
-
 function SectionError({ title, onRetry }: { title: string; onRetry: () => void }) {
   return (
     <div role="alert" className="flex flex-col items-start gap-3 rounded-xl border border-border px-5 py-4 sm:px-6">
@@ -389,15 +350,6 @@ function SectionError({ title, onRetry }: { title: string; onRetry: () => void }
   );
 }
 
-function InlineError({ message, onRetry }: { message: string; onRetry: () => void }) {
-  return (
-    <div role="alert" className="flex items-center justify-between gap-3 py-3">
-      <p className="text-[0.8125rem] text-muted-foreground">{message}</p>
-      <Button variant="ghost" size="sm" onClick={onRetry}>Try again</Button>
-    </div>
-  );
-}
-
 function NextSessionSkeleton() {
   return (
     <div aria-busy="true" aria-label="Loading the next session" className="flex flex-col gap-3 rounded-xl border border-border p-5 sm:px-6">
@@ -406,21 +358,4 @@ function NextSessionSkeleton() {
       <Skeleton className="h-3 w-2/5" />
     </div>
   );
-}
-
-function RowsSkeleton({ rows }: { rows: number }) {
-  return (
-    <div aria-busy="true" aria-label="Loading" className="flex flex-col">
-      {Array.from({ length: rows }, (_, index) => (
-        <div key={index} className="flex flex-col gap-2 border-b border-border py-3 last:border-b-0">
-          <Skeleton className="h-4 w-1/2" />
-          <Skeleton className="h-3 w-1/3" />
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function patientName(patient?: Patient) {
-  return patient?.preferredName || patient?.fullName || "Patient";
 }

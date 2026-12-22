@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { LockIcon } from "lucide-react";
-import { StatusBadge } from "@/components/status-badge";
+import { Detail } from "@/components/section";
+import { StatusText } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { DialogClose, DialogFooter } from "@/components/ui/dialog";
 import { formatDateTime, formatEnum } from "@/lib/format";
@@ -21,7 +22,7 @@ export function SignatureLine({
 }) {
   if (record.noteStatus !== "SIGNED") return null;
   return (
-    <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
+    <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
       <LockIcon className="size-3.5 shrink-0" aria-hidden />
       <span>
         Signed by {signerName ?? "the treating psychologist"} · {formatDateTime(record.signedAt)}
@@ -50,7 +51,7 @@ export function SignSessionNoteConfirmation({
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="rounded-xl border border-border/70 bg-surface-subtle px-4 py-3">
+      <div className="rounded-xl border border-border px-4 py-3">
         <p className="type-label text-muted-foreground">{formatDateTime(record.sessionDate)}</p>
         <p className="mt-2 line-clamp-4 text-sm leading-6">{record.summary}</p>
       </div>
@@ -81,33 +82,21 @@ export function SessionNoteDetails({
 
   return (
     <div className="flex max-h-[60dvh] flex-col gap-5 overflow-y-auto">
-      <div className="flex flex-wrap items-center gap-2">
-        <StatusBadge status={record.noteStatus} />
-        <StatusBadge status={record.attendanceStatus} />
-        <StatusBadge status={record.modality} />
-      </div>
-      <div className="grid overflow-hidden rounded-xl border border-border/70 bg-surface-subtle divide-y divide-border/70 sm:grid-cols-2 sm:divide-x sm:divide-y-0">
-        <NoteMetadata label="Session" value={formatDateTime(record.sessionDate)} />
-        <NoteMetadata label="Duration" value={`${record.durationMinutes} minutes · ${formatEnum(record.modality)}`} />
-      </div>
+      <dl className="grid gap-4 border-b border-border pb-4 sm:grid-cols-2">
+        <Detail label="Session">{formatDateTime(record.sessionDate)}</Detail>
+        <Detail label="Duration">{record.durationMinutes} min · {formatEnum(record.modality)}</Detail>
+        <Detail label="Attendance"><StatusText status={record.attendanceStatus} normal="ATTENDED" /></Detail>
+        <Detail label="Note"><StatusText status={record.noteStatus} normal="SIGNED" /></Detail>
+      </dl>
       <dl className="flex flex-col gap-4">
         {sections.map(([label, value]) => (
           <div key={label}>
-            <dt className="type-label text-muted-foreground">{label}</dt>
-            <dd className="mt-1 whitespace-pre-wrap text-sm leading-6">{value ?? "Not recorded"}</dd>
+            <dt className="text-[0.8125rem] text-muted-foreground">{label}</dt>
+            <dd className="whitespace-pre-wrap">{value ?? "Not recorded"}</dd>
           </div>
         ))}
       </dl>
       <SignatureLine record={record} signerName={signerName} />
-    </div>
-  );
-}
-
-function NoteMetadata({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="min-w-0 px-3 py-3 sm:px-4">
-      <p className="type-label text-muted-foreground">{label}</p>
-      <p className="mt-2 text-sm font-semibold">{value}</p>
     </div>
   );
 }

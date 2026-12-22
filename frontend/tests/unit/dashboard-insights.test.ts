@@ -241,6 +241,25 @@ describe("groupSessionsByDay", () => {
     ]);
   });
 
+  it("names today, yesterday and another year for a list that includes past sessions", () => {
+    // Arrange
+    const sessions = [
+      appointment({ id: "a", scheduledAt: local(21, 8).toISOString() }),
+      appointment({ id: "b", scheduledAt: local(20, 14).toISOString() }),
+      appointment({ id: "c", scheduledAt: new Date(2025, 11, 23, 15).toISOString() }),
+    ];
+
+    // Act
+    const days = groupSessionsByDay(sessions, local(21, 9, 35).getTime(), "Today");
+
+    // Assert
+    expect(days.map((day) => day.label)).toEqual([
+      "Today",
+      "Yesterday, Sunday 20 December",
+      "Tuesday 23 December 2025",
+    ]);
+  });
+
   it("returns no days when there are no sessions", () => {
     // Act
     const days = groupSessionsByDay([], local(21, 9).getTime());

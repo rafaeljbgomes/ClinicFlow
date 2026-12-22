@@ -492,7 +492,7 @@ test.describe("concurrent edits", () => {
 });
 
 test.describe("calendar", () => {
-  test("scheduling a session lists it as scheduled", async ({ workspacePage: page }) => {
+  test("scheduling a session lists it as an open session", async ({ workspacePage: page }) => {
     // Arrange
     const patient = await createPatient(page);
     await page.goto("/dashboard/appointments");
@@ -505,8 +505,10 @@ test.describe("calendar", () => {
     await dialog.getByRole("button", { name: "Schedule session" }).click();
 
     // Assert
-    await expect(page.getByText(patient.fullName).filter({ visible: true }).first()).toBeVisible();
-    await expect(page.getByText("SCHEDULED").filter({ visible: true }).first()).toBeVisible();
+    // An open session keeps its actions; the normal "Scheduled" state carries no badge (DESIGN.md).
+    const day = page.getByRole("region", { name: /^Tomorrow/ });
+    await expect(day.getByText(patient.fullName)).toBeVisible();
+    await expect(day.getByRole("button", { name: "Session actions" }).first()).toBeVisible();
   });
 });
 

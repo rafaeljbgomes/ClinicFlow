@@ -123,14 +123,15 @@ export function deriveAttentionItems(
 }
 
 // Groups sessions by local calendar day, in the order given (the server returns them soonest first).
-export function groupSessionsByDay(appointments: Appointment[], now: number): SessionDay[] {
+// `todayLabel` names today's group; the calendar also lists sessions that already happened today.
+export function groupSessionsByDay(appointments: Appointment[], now: number, todayLabel = "Later today"): SessionDay[] {
   const days: SessionDay[] = [];
   for (const appointment of appointments) {
     const date = new Date(appointment.scheduledAt);
     const key = localDayKey(date);
     const day = days.find((candidate) => candidate.key === key);
     if (day) day.appointments.push(appointment);
-    else days.push({ key, label: dayLabel(date, now), appointments: [appointment] });
+    else days.push({ key, label: dayLabel(date, now, todayLabel), appointments: [appointment] });
   }
   return days;
 }
@@ -159,11 +160,13 @@ export function longDate(date: Date): string {
   return date.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
 }
 
-function dayLabel(date: Date, now: number): string {
+function dayLabel(date: Date, now: number, todayLabel: string): string {
   const offset = daysBetween(now, date.getTime());
-  if (offset === 0) return "Later today";
+  if (offset === 0) return todayLabel;
   if (offset === 1) return `Tomorrow, ${longDate(date)}`;
-  return longDate(date);
+  if (offset === -1) return `Yesterday, ${longDate(date)}`;
+  // Another year's date would be ambiguous without it.
+  return date.getFullYear() === new Date(now).getFullYear() ? longDate(date) : `${longDate(date)} ${date.getFullYear()}`;
 }
 
 // Whole local days from `from` to `to`; rounding absorbs the hour a daylight-saving change adds or removes.

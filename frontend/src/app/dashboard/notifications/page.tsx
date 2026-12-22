@@ -2,22 +2,12 @@
 
 import { useState } from "react";
 import useSWR from "swr";
-import { BellIcon, RefreshCwIcon } from "lucide-react";
-import { ErrorAlert } from "@/components/error-alert";
 import { ListPager } from "@/components/list-pager";
-import { LoadingTable } from "@/components/loading-table";
+import { Detail, EmptyLine, InlineError, RowsSkeleton } from "@/components/section";
 import { SectionHeader } from "@/components/section-header";
-import { StatusBadge } from "@/components/status-badge";
+import { StatusBadge, StatusText } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { Separator } from "@/components/ui/separator";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -42,117 +32,46 @@ export default function NotificationsPage() {
     swrFetcher,
     { refreshInterval: 10000, keepPreviousData: true }
   );
-  const { error, isLoading, isValidating, mutate } = notifications;
-  const data = notifications.data?.content;
+  const { error, isValidating, mutate } = notifications;
+  const messages = notifications.data?.content;
   const isAdmin = currentUser.data?.role === "ADMIN";
 
   return (
     <>
       <SectionHeader
         title={isAdmin ? "Event history" : "Messages"}
-        description={
-          isAdmin
-            ? "Technical notification delivery history for platform review."
-            : "Practice updates without clinical detail."
-        }
         actions={
           <Button variant="outline" onClick={() => mutate()} disabled={isValidating}>
-            <RefreshCwIcon data-icon="inline-start" />
             Refresh
           </Button>
         }
       />
 
-      {error ? <ErrorAlert message={error.message} /> : null}
-
-      {isLoading || currentUser.isLoading ? (
-        <LoadingTable />
-      ) : !isAdmin ? (
-        <Card tone="quiet" className="border border-border/60 bg-card">
-          <CardHeader>
-            <CardTitle>Recent messages</CardTitle>
-            <CardDescription>Patient and appointment updates in practice-safe language.</CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col">
-            {(data ?? []).map((notification, index) => (
-              <div key={notification.id} className="flex flex-col">
-              <div className="flex items-start gap-4 py-4 first:pt-0">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-secondary text-secondary-foreground">
-                  <BellIcon className="size-4" />
+      <div>
+        {error ? (
+          <InlineError message={isAdmin ? "Events couldn't be loaded." : "Messages couldn't be loaded."} onRetry={() => mutate()} />
+        ) : null}
+        {!messages || currentUser.isLoading ? (
+          error ? null : <RowsSkeleton />
+        ) : messages.length === 0 ? (
+          <EmptyLine>{isAdmin ? "No notification events have been processed yet." : "No messages yet."}</EmptyLine>
+        ) : isAdmin ? (
+          <EventTable events={messages} onInspect={setSelected} />
+        ) : (
+          <div className="border-t border-border">
+            {messages.map((message) => (
+              <div key={message.id} className="grid min-h-12 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 border-b border-border py-2 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_6.5rem_10rem]">
+                <p className="break-words font-medium">{message.subject}</p>
+                <span className="justify-self-end">
+                  {message.status !== "SENT" ? <StatusBadge status={message.status} /> : null}
                 </span>
-                <div className="min-w-0 flex-1">
-                  <p className="break-words text-sm font-semibold">{notification.subject}</p>
-                  <p className="text-xs text-muted-foreground">{formatDateTime(notification.createdAt)}</p>
-                </div>
-                <StatusBadge status={notification.status} />
-              </div>
-              {index < (data ?? []).length - 1 ? <Separator /> : null}
+                <p className="text-[0.8125rem] text-muted-foreground tabular-nums sm:text-right">{formatDateTime(message.createdAt)}</p>
               </div>
             ))}
-            {(data ?? []).length === 0 ? (
-              <p className="text-sm text-muted-foreground">No messages yet.</p>
-            ) : null}
-            <ListPager page={notifications.data?.page} noun="messages" onPageChange={setPageNumber} disabled={isValidating} />
-          </CardContent>
-        </Card>
-      ) : (
-        <Card>
-          <CardHeader>
-            <CardTitle>Event delivery history</CardTitle>
-            <CardDescription>
-              Only frontend-safe event metadata is displayed.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Event</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Recipient</TableHead>
-                  <TableHead>Created</TableHead>
-                  <TableHead>Sent</TableHead>
-                  <TableHead className="w-24">Details</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {(data ?? []).map((notification) => (
-                  <TableRow key={notification.id}>
-                    <TableCell>
-                      <div className="flex min-w-0 items-center gap-2">
-                        <BellIcon />
-                        <div className="min-w-0">
-                          <p className="truncate font-medium">
-                            {notification.subject}
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            {formatEnum(notification.eventType)}
-                          </p>
-                        </div>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <StatusBadge status={notification.status} />
-                    </TableCell>
-                    <TableCell>{notification.recipient ?? "Not available"}</TableCell>
-                    <TableCell>{formatDateTime(notification.createdAt)}</TableCell>
-                    <TableCell>{formatDateTime(notification.sentAt)}</TableCell>
-                    <TableCell><Button variant="ghost" size="sm" onClick={() => setSelected(notification)}>Inspect</Button></TableCell>
-                  </TableRow>
-                ))}
-                {(data ?? []).length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={6} className="text-muted-foreground">
-                      No notification events have been processed yet.
-                    </TableCell>
-                  </TableRow>
-                ) : null}
-              </TableBody>
-            </Table>
-            <ListPager page={notifications.data?.page} noun="events" onPageChange={setPageNumber} disabled={isValidating} />
-          </CardContent>
-        </Card>
-      )}
+          </div>
+        )}
+        <ListPager page={notifications.data?.page} noun={isAdmin ? "events" : "messages"} onPageChange={setPageNumber} disabled={isValidating} />
+      </div>
 
       <Sheet open={!!selected} onOpenChange={(open) => !open && setSelected(null)}>
         <SheetContent className="overflow-y-auto">
@@ -161,14 +80,14 @@ export default function NotificationsPage() {
             <SheetDescription>Administrative metadata for tracing notification delivery.</SheetDescription>
           </SheetHeader>
           {selected ? (
-            <dl className="grid gap-5 px-4 text-sm">
-              <EventDetail label="Subject" value={selected.subject} />
-              <EventDetail label="Event type" value={formatEnum(selected.eventType)} />
-              <EventDetail label="Event ID" value={selected.eventId} mono />
-              <EventDetail label="Owner ID" value={selected.psychologistId ?? "Legacy event"} mono />
-              <EventDetail label="Recipient" value={selected.recipient ?? "Not available"} />
-              <EventDetail label="Created" value={formatDateTime(selected.createdAt)} />
-              <EventDetail label="Sent" value={formatDateTime(selected.sentAt)} />
+            <dl className="grid gap-4 px-8 pb-8">
+              <Detail label="Subject">{selected.subject}</Detail>
+              <Detail label="Event type">{formatEnum(selected.eventType)}</Detail>
+              <Detail label="Event ID"><span className="break-all font-mono text-xs">{selected.eventId}</span></Detail>
+              <Detail label="Owner ID"><span className="break-all font-mono text-xs">{selected.psychologistId ?? "Legacy event"}</span></Detail>
+              <Detail label="Recipient">{selected.recipient ?? "Not available"}</Detail>
+              <Detail label="Created">{formatDateTime(selected.createdAt)}</Detail>
+              <Detail label="Sent">{formatDateTime(selected.sentAt)}</Detail>
             </dl>
           ) : null}
         </SheetContent>
@@ -177,6 +96,34 @@ export default function NotificationsPage() {
   );
 }
 
-function EventDetail({ label, value, mono = false }: { label: string; value: string; mono?: boolean }) {
-  return <div><dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</dt><dd className={mono ? "mt-1 break-all font-mono text-xs" : "mt-1 font-medium"}>{value}</dd></div>;
+function EventTable({ events, onInspect }: { events: Notification[]; onInspect: (event: Notification) => void }) {
+  return (
+    <Table className="min-w-[760px]">
+      <TableHeader>
+        <TableRow>
+          <TableHead>Event</TableHead>
+          <TableHead>Status</TableHead>
+          <TableHead>Recipient</TableHead>
+          <TableHead>Created</TableHead>
+          <TableHead>Sent</TableHead>
+          <TableHead className="w-20"><span className="sr-only">Details</span></TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {events.map((event) => (
+          <TableRow key={event.id}>
+            <TableCell>
+              <p className="font-medium">{event.subject}</p>
+              <p className="text-[0.8125rem] text-muted-foreground">{formatEnum(event.eventType)}</p>
+            </TableCell>
+            <TableCell><StatusText status={event.status} normal="SENT" /></TableCell>
+            <TableCell className="text-[0.8125rem] text-muted-foreground">{event.recipient ?? "Not available"}</TableCell>
+            <TableCell className="text-[0.8125rem] whitespace-nowrap text-muted-foreground tabular-nums">{formatDateTime(event.createdAt)}</TableCell>
+            <TableCell className="text-[0.8125rem] whitespace-nowrap text-muted-foreground tabular-nums">{formatDateTime(event.sentAt)}</TableCell>
+            <TableCell className="text-right"><Button variant="ghost" size="sm" onClick={() => onInspect(event)}>Inspect</Button></TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  );
 }
