@@ -20,7 +20,7 @@ the roadmap.
 | Area | Current state |
 | --- | --- |
 | Product scope | Cloud-native therapy-practice MVP / portfolio prototype |
-| Application shape | Next.js BFF plus five Spring Boot services |
+| Application shape | Next.js BFF plus four Spring Boot services |
 | Local entry point | Docker Compose at `https://clinicflow.localhost` |
 | Messaging | RabbitMQ topic exchange with version-controlled event contracts |
 | Persistence | PostgreSQL database per service with Flyway migrations |
