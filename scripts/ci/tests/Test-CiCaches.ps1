@@ -37,11 +37,13 @@ $Maven = @(
     New-Cache 6 'maven-Linux-def-patient-service-test' 'refs/heads/main' 2 1
     New-Cache 7 'setup-java-Linux-x64-maven-123' 'refs/heads/main' 30 10
     New-Cache 8 'playwright-chromium-Linux-1.0' 'refs/heads/main' 60 30
+    New-Cache 14 'npm-cache-Linux-abc' 'refs/heads/main' 20 8
+    New-Cache 15 'npm-cache-Linux-def' 'refs/heads/main' 20 1
 )
 # Act
 $Stale = Select-StaleCaches -Caches $Maven -Now $Now -MaxIdleDays 7
-# Assert: idle Maven and setup-java caches go; recent and unrelated caches stay.
-Assert-Equal '5,7' (($Stale.id | Sort-Object) -join ',') 'Maven pruning'
+# Assert: idle Maven, setup-java and npm caches go; recent and unrelated caches stay.
+Assert-Equal '5,7,14' (($Stale.id | Sort-Object) -join ',') 'Maven pruning'
 
 # Arrange: two saves of one Maven scope, one of another scope, and a save on a different ref.
 $Scoped = @(
@@ -64,19 +66,30 @@ Assert-Equal 0 $Stale.Count 'Empty cache list'
 $Directory = Join-Path ([IO.Path]::GetTempPath()) ('clinicflow cache ' + [Guid]::NewGuid().ToString('N'))
 $LocalRepository = Join-Path $Directory 'repository'
 $LocalWrapper = Join-Path $Directory 'wrapper'
-New-Item -ItemType Directory -Force $LocalRepository, $LocalWrapper | Out-Null
+$LocalNpm = Join-Path $Directory 'npm'
+New-Item -ItemType Directory -Force $LocalRepository, $LocalWrapper, $LocalNpm | Out-Null
 try {
     # Act
-    $Contexts = Get-MavenBuildContexts -MavenUserHome $Directory
-    $Override = New-MavenComposeOverride -Contexts $Contexts -Directory $Directory
+    $Override = New-BuildContextOverride -MavenUserHome $Directory -NpmCache $LocalNpm -Directory $Directory
     $Services = (Get-Content -Raw $Override | ConvertFrom-Json).services
-    # Assert: every backend image gets both contexts, and nothing else does.
-    Assert-Equal ($BackendImageServices -join ',') (($Services.PSObject.Properties.Name) -join ',') 'Override services'
+    # Assert: every backend image gets both Maven contexts and the frontend only the npm cache.
+    Assert-Equal (($BackendImageServices + 'frontend') -join ',') (($Services.PSObject.Properties.Name) -join ',') 'Override services'
     foreach ($Service in $BackendImageServices) {
         $Actual = $Services.$Service.build.additional_contexts
         Assert-Equal $LocalRepository $Actual.'maven-repository' "Repository context for $Service"
         Assert-Equal $LocalWrapper $Actual.'maven-wrapper' "Wrapper context for $Service"
     }
+
+    Assert-Equal $LocalNpm $Services.frontend.build.additional_contexts.'npm-cache' 'npm context for the frontend'
+    Assert-Equal 1 @($Services.frontend.build.additional_contexts.PSObject.Properties).Count 'Frontend context count'
+
+    # Act: the npm cache was not restored.
+    $Contexts = Get-NpmBuildContexts -NpmCache (Join-Path $Directory 'missing') -WarningAction SilentlyContinue
+    # Assert: the image build downloads the packages instead of failing.
+    Assert-Equal 0 $Contexts.Count 'Missing npm cache'
+
+    # Act / Assert: without caches there is no override.
+    Assert-Equal '' (New-BuildContextOverride -Directory $Directory) 'No build caches'
 
     # Arrange: the wrapper cache was not restored.
     Remove-Item -LiteralPath $LocalWrapper
@@ -90,4 +103,4 @@ try {
 }
 finally { Remove-Item -Recurse -Force -LiteralPath $Directory }
 
-Write-Host 'Trivy and Maven cache pruning, Maven build context and Compose override tests passed.'
+Write-Host 'Cache pruning, build context and Compose override tests passed.'

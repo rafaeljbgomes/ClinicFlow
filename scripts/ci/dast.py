@@ -23,7 +23,8 @@ import urllib.request
 
 API = "https://api.clinicflow.localhost:8443"
 UI = "https://clinicflow.localhost:8443"
-ZAP = "http://127.0.0.1:8090"
+ZAP_PORT = int(os.environ.get("DAST_ZAP_PORT", "8090"))
+ZAP = "http://127.0.0.1:" + str(ZAP_PORT)
 ROLES = {
     "psychologist": "sofia.almeida@demo.clinicflow.local",
     "patient": "ana.martins@demo.clinicflow.local",
@@ -38,7 +39,7 @@ BFF_CLIENT = "clinicflow-bff"
 REDIRECT_URI = "http://localhost:3000/api/auth/callback"
 # Every API route is a resource server that trusts only Keycloak (ADR-027).
 RESOURCE_SERVER_PATHS = re.escape(API) + r"/api/v1/.*"
-REPORTS = Path("/zap/wrk/reports")
+REPORTS = Path(os.environ.get("DAST_REPORTS", "/zap/wrk/reports"))
 DIRECT = None
 PROXY = None
 RULES = set()
@@ -273,10 +274,54 @@ def run_plan(role, urls, full_scan, extra):
     raise RuntimeError("ZAP automation exceeded its bounded scan duration")
 
 
+def zap_command(role=None):
+    # -silent skips the add-on update and telemetry calls that made startup time depend on the network.
+    command = ["/zap/zap.sh", "-daemon", "-silent", "-host", "127.0.0.1", "-port", str(ZAP_PORT), "-config", "api.disablekey=true", "-config", "connection.timeoutInSecs=10"]
+    # Scanners that run side by side need their own home, and a heap bound so that they share the runner's memory.
+    return command if role is None else command + ["-dir", "/tmp/zap-" + role, "-Xmx2g"]
+
+
+def merge_reports(reports):
+    # One report per role becomes the report a sequential scan writes; the policy still requires every role's coverage.
+    require(list(reports) == list(ROLES), "A role's scan report is missing")
+    first = next(iter(reports.values()))
+    for role, report in reports.items():
+        require([item["role"] for item in report["coverage"]] == [role], "The " + role + " scan reported another role's coverage")
+        require(all(report[key] == first[key] for key in ("schemaVersion", "zapVersion", "components")), "The role scans used different scopes")
+    return {**first, "complete": all(report["complete"] is True for report in reports.values()),
+            "coverage": [item for report in reports.values() for item in report["coverage"]],
+            "alerts": [alert for report in reports.values() for alert in report["alerts"]]}
+
+
+def scan_roles_in_parallel():
+    # The request rules that sign a scan in are global to a ZAP process, so each role gets its own process.
+    directories = {role: Path("/tmp/reports-" + role) for role in ROLES}
+    scans = {role: subprocess.Popen([sys.executable, __file__], env={**os.environ, "DAST_ROLE": role, "DAST_ZAP_PORT": str(ZAP_PORT + index), "DAST_REPORTS": str(directories[role])})
+             for index, role in enumerate(ROLES)}
+    failed = [role for role, scan in scans.items() if scan.wait() != 0]
+    details = []
+    for role in failed:
+        failure = directories[role] / "failure.json"
+        details.append(role + ": " + (json.loads(failure.read_text())["detail"] if failure.exists() else "no report"))
+    require(not failed, "; ".join(details))
+    return merge_reports({role: json.loads((directories[role] / "zap.json").read_text()) for role in ROLES})
+
+
 def main():
+    REPORTS.mkdir(parents=True, exist_ok=True)
+    role = os.environ.get("DAST_ROLE")
+    require(role is None or role in ROLES, "Unknown DAST role")
+    if role is None and os.environ.get("DAST_PARALLEL_ROLES") == "true":
+        report = scan_roles_in_parallel()
+    else:
+        report = scan(role)
+    (REPORTS / "zap.json").write_text(json.dumps(report, indent=2))
+    print("Authenticated HTTPS DAST finished" + (" for the " + role if role else "") + "; sanitized coverage and alerts saved.", flush=True)
+
+
+def scan(only_role=None):
     global DIRECT, PROXY
     os.environ["NO_PROXY"] = os.environ["no_proxy"] = ""
-    REPORTS.mkdir(parents=True, exist_ok=True)
     DIRECT = urllib.request.build_opener(urllib.request.ProxyHandler({}), urllib.request.HTTPSHandler(context=ssl.create_default_context(cafile="/certs/ca.crt")))
     deadline = time.monotonic() + 240
     while True:
@@ -286,9 +331,8 @@ def main():
         except (OSError, urllib.error.URLError, RuntimeError):
             require(time.monotonic() < deadline, "HTTPS application readiness failed")
             time.sleep(2)
-    with open("/tmp/zap.log", "w") as log:
-        # -silent skips the add-on update and telemetry calls that made startup time depend on the network.
-        zap = subprocess.Popen(["/zap/zap.sh", "-daemon", "-silent", "-host", "127.0.0.1", "-port", "8090", "-config", "api.disablekey=true", "-config", "connection.timeoutInSecs=10"], stdout=log, stderr=subprocess.STDOUT)
+    with open("/tmp/zap" + ("-" + only_role if only_role else "") + ".log", "w") as log:
+        zap = subprocess.Popen(zap_command(only_role), stdout=log, stderr=subprocess.STDOUT)
         try:
             deadline = time.monotonic() + 300
             while True:
@@ -306,7 +350,7 @@ def main():
             selected = set(os.environ["DAST_COMPONENTS"].split(","))
             full_scan = os.environ.get("DAST_FULL_SCAN") == "true"
             coverage = []
-            for role in ROLES:
+            for role in [only_role] if only_role else ROLES:
                 user_id = authenticate(role)
                 # The BFF takes no passwords; its login is a redirect to Keycloak (ADR-027).
                 extra = []
@@ -379,10 +423,8 @@ def main():
                 sanitized.append({"id": "ZAP-" + str(alert["pluginId"]), "name": alert["name"],
                                   "risk": alert["risk"], "origin": "api" if url.hostname.startswith("api.") else "ui",
                                   "path": url.path, "role": "all"})
-            report = {"schemaVersion": 1, "complete": os.environ.get("DAST_SMOKE_ONLY") != "true",
-                      "zapVersion": version, "components": sorted(selected), "coverage": coverage, "alerts": sanitized}
-            (REPORTS / "zap.json").write_text(json.dumps(report, indent=2))
-            print("Authenticated HTTPS DAST finished; sanitized coverage and alerts saved.")
+            return {"schemaVersion": 1, "complete": os.environ.get("DAST_SMOKE_ONLY") != "true",
+                    "zapVersion": version, "components": sorted(selected), "coverage": coverage, "alerts": sanitized}
         finally:
             zap.terminate()
             try:

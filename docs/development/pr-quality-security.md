@@ -29,7 +29,7 @@ Trivy is checksum-pinned in `.ci/tools.json`. It scans:
 - each backend's resolved CycloneDX 1.6 JSON BOM, including test dependencies;
 - the frontend package lock, including development dependencies;
 - each final application image by its local immutable image ID;
-- component Dockerfiles, rendered Helm manifests and the images of the running
+- component Dockerfiles, rendered Helm manifests and the images of the composed
   system stack, including vendor images.
 
 The dependency job prepares the selected reactor with a separate test-skipped

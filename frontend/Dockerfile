@@ -1,8 +1,13 @@
+# Empty default for the optional npm cache build context (see the deps stage).
+FROM scratch AS npm-cache
+
 FROM node:24.21.0-alpine@sha256:ebfe2f90462722a7a4de65e91990e97fe0d401c70e0e762c5b53302f905ec1c1 AS deps
 
 WORKDIR /app
 COPY package*.json ./
-RUN npm ci
+# CI passes its restored npm cache as a build context. The writable mount is discarded, and npm still checks every
+# package against the lock file's integrity hash. Without the context npm downloads everything (ADR-037).
+RUN --mount=type=bind,from=npm-cache,target=/root/.npm,rw npm ci --prefer-offline --no-audit
 
 FROM node:24.21.0-alpine@sha256:ebfe2f90462722a7a4de65e91990e97fe0d401c70e0e762c5b53302f905ec1c1 AS builder
 

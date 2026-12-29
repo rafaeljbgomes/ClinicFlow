@@ -3,7 +3,10 @@ param(
     [string]$RunId,
 
     # Maven user home whose repository and wrapper the backend build stages mount, normally the runner's restored ~/.m2.
-    [string]$MavenUserHome
+    [string]$MavenUserHome,
+
+    # npm cache the frontend build stage mounts, normally the runner's restored ~/.npm.
+    [string]$NpmCache
 )
 
 $ErrorActionPreference = "Stop"
@@ -12,12 +15,8 @@ $RepositoryRoot = (Resolve-Path (Join-Path $PSScriptRoot "../..")).Path
 . (Join-Path $PSScriptRoot "Maven-Repository.ps1")
 $ComposeArguments = @("compose", "--file", "docker-compose.yml", "--file", "docker-compose.ci.yml")
 
-$Contexts = Get-MavenBuildContexts -MavenUserHome $MavenUserHome
-$Override = $null
-if ($Contexts.Count) {
-    $Override = New-MavenComposeOverride -Contexts $Contexts -Directory ([IO.Path]::GetTempPath())
-    $ComposeArguments += @("--file", $Override)
-}
+$Override = New-BuildContextOverride -MavenUserHome $MavenUserHome -NpmCache $NpmCache -Directory ([IO.Path]::GetTempPath())
+if ($Override) { $ComposeArguments += @("--file", $Override) }
 
 if ($RunId) {
     . (Join-Path $PSScriptRoot "Compose-Project.ps1")

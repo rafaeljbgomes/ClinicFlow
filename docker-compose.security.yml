@@ -56,6 +56,7 @@ services:
       DAST_COMPONENTS: ${DAST_COMPONENTS:-patient-service,appointment-service,clinical-service,notification-service,frontend}
       DAST_FULL_SCAN: ${DAST_FULL_SCAN:-false}
       DAST_SMOKE_ONLY: ${DAST_SMOKE_ONLY:-false}
+      DAST_PARALLEL_ROLES: ${DAST_PARALLEL_ROLES:-false}
     volumes:
       - dast-certificates:/certs:ro
       - dast-reports:/zap/wrk/reports

@@ -12,7 +12,7 @@ same `scripts/ci` entry points, so a stage fails or passes the same way in eithe
 | `repository.yml` | `clinicflow/repository` | Secret and path hygiene, CI policy regression tests, configuration parsing, actionlint and zizmor. Runs for every change. |
 | `patient-service.yml` … `notification-service.yml` | `clinicflow/patient` … `clinicflow/notification` | Build, unit and integration tests, JaCoCo evidence, SonarQube Cloud, SBOM/dependency scan, image build and scan, Dockerfile scan, PIT outside PRs. |
 | `frontend.yml` | `clinicflow/frontend` | `npm ci`, Vitest with LCOV, lint, type check, production build, standalone package, SonarQube Cloud, dependency/image/Dockerfile scans. |
-| `system.yml` | `clinicflow/system` | Helm/kubeconform platform validation, gateway contract (HTTP and TLS), composed stack with Playwright, platform configuration and image scans, authenticated HTTPS ZAP DAST. |
+| `system.yml` | `clinicflow/system` | Helm/kubeconform platform validation, gateway contract (HTTP and TLS), composed stack with Playwright, platform configuration and image scans, authenticated HTTPS ZAP DAST with the three roles scanned side by side. |
 
 The four service workflows are thin callers of `_backend-service.yml`. Every
 workflow starts with `_route.yml`, which runs `security-policy.cjs prepare` to
@@ -61,7 +61,10 @@ and nightly. Run it locally before merging behaviour-heavy domain changes:
 ## Toolchain and hardening
 
 - Runners are pinned to `ubuntu-24.04`. Java 21 (Temurin) and Node.js 24.19.0
-  come from `setup-java`/`setup-node`, with an npm cache for the frontend.
+  come from `setup-java`/`setup-node`. The npm cache is keyed by the lock file
+  and saved only on `main`, by jobs that ran `npm ci`; the frontend image build
+  mounts it through the Dockerfile's `npm-cache` build context
+  ([ADR-037](../architecture/decisions/ADR-037-faster-system-acceptance.md)).
 - Maven dependencies come from per-service, per-job caches keyed by the POM
   hash. Only `main` saves them, under a run-specific key and even when the job
   fails, whenever the job downloaded something new; pull requests restore
@@ -96,7 +99,7 @@ and nightly. Run it locally before merging behaviour-heavy domain changes:
   is 96 hours.
 - The daily `cache-maintenance` workflow keeps the Actions cache under
   GitHub's 10 GB limit: per ref it keeps the newest Trivy database and deletes
-  Trivy and Maven caches nobody restored for seven days. Preview it locally with
+  Trivy, Maven and npm caches nobody restored for seven days. Preview it locally with
   `.\scripts\ci\Remove-StaleCaches.ps1 -Repository rafaeljbgomes/ClinicFlow -WhatIf`.
 
 ## Evidence

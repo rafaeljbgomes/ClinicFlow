@@ -147,6 +147,64 @@ class AutomationContractTest(unittest.TestCase):
         self.assertEqual(user_id, "00000000-0000-4000-8000-000000000001")
 
 
+class ParallelRolesTest(unittest.TestCase):
+    def reports(self):
+        return {role: {"schemaVersion": 1, "complete": True, "zapVersion": "2.17.1", "components": ["frontend"],
+                       "coverage": [{"role": role}], "alerts": [{"id": "ZAP-" + str(index)}]} for index, role in enumerate(dast.ROLES)}
+
+    def test_the_merged_report_keeps_every_role_and_alert(self):
+        merged = dast.merge_reports(self.reports())
+        self.assertEqual([item["role"] for item in merged["coverage"]], list(dast.ROLES))
+        self.assertEqual([alert["id"] for alert in merged["alerts"]], ["ZAP-0", "ZAP-1", "ZAP-2"])
+        self.assertIs(merged["complete"], True)
+
+    def test_one_incomplete_role_makes_the_report_incomplete(self):
+        reports = self.reports()
+        reports["patient"]["complete"] = False
+        self.assertIs(dast.merge_reports(reports)["complete"], False)
+
+    def test_missing_swapped_or_differently_scoped_reports_fail_closed(self):
+        missing, swapped, scoped = self.reports(), self.reports(), self.reports()
+        del missing["administrator"]
+        swapped["patient"]["coverage"] = [{"role": "psychologist"}]
+        scoped["patient"]["components"] = []
+        for name, reports in {"missing": missing, "swapped": swapped, "scoped": scoped}.items():
+            with self.subTest(report=name), self.assertRaises(RuntimeError):
+                dast.merge_reports(reports)
+
+    def run_scans(self, exit_codes):
+        started = []
+        class Scan:
+            def __init__(self, command, env):
+                started.append(env)
+                self.code = exit_codes.get(env["DAST_ROLE"], 0)
+                reports = Path(env["DAST_REPORTS"])
+                reports.mkdir()
+                if self.code:
+                    (reports / "failure.json").write_text(json.dumps({"detail": "scan ended early"}))
+                else:
+                    (reports / "zap.json").write_text(json.dumps(outer.reports()[env["DAST_ROLE"]]))
+            def wait(self):
+                return self.code
+        outer = self
+        with tempfile.TemporaryDirectory(prefix="clinicflow-dast-test-") as directory:
+            real_path = Path
+            def report_path(value):
+                return real_path(str(value).replace("/tmp", directory, 1))
+            with patch.object(dast, "Path", side_effect=report_path), patch.object(dast.subprocess, "Popen", Scan):
+                return dast.scan_roles_in_parallel(), started
+
+    def test_each_role_runs_in_its_own_scanner(self):
+        report, started = self.run_scans({})
+        self.assertEqual([env["DAST_ROLE"] for env in started], list(dast.ROLES))
+        self.assertEqual(len({env["DAST_ZAP_PORT"] for env in started}), len(dast.ROLES))
+        self.assertEqual(len(report["coverage"]), len(dast.ROLES))
+
+    def test_one_failed_role_fails_the_scan_and_is_named(self):
+        with self.assertRaisesRegex(RuntimeError, "patient: scan ended early"):
+            self.run_scans({"patient": 1})
+
+
 class KeycloakLoginTest(unittest.TestCase):
     PAGE = b'<form id="kc-form-login" action="http://localhost:32004/realms/clinicflow/login-actions/authenticate?session_code=a">'
 

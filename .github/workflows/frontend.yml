@@ -48,6 +48,7 @@ jobs:
         uses: ./.github/actions/setup
         with:
           node: "true"
+          npm-cache: install
           tools: sonar-scanner
 
       - name: Prepare security context
@@ -168,6 +169,7 @@ jobs:
       - name: Set up toolchain
         uses: ./.github/actions/setup
         with:
+          npm-cache: read-only
           tools: trivy
           trivy-db: "true"
 
@@ -181,7 +183,7 @@ jobs:
         run: pwsh -NoLogo -NoProfile -File scripts/ci/Get-SecurityReference.ps1 -Artifact "frontend-image-security"
 
       - name: Image build
-        run: pwsh -NoLogo -NoProfile -File scripts/ci/Build-ComponentImage.ps1 -Component frontend -Tag "$IMAGE_TAG"
+        run: pwsh -NoLogo -NoProfile -File scripts/ci/Build-ComponentImage.ps1 -Component frontend -Tag "$IMAGE_TAG" -NpmCache "$HOME/.npm"
 
       - name: Image scan
         run: pwsh -NoLogo -NoProfile -File scripts/ci/Invoke-ComponentSecurity.ps1 -Component frontend -Phase Image -Image "$IMAGE_TAG"

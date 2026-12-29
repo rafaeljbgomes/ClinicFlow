@@ -55,6 +55,7 @@ jobs:
         uses: ./.github/actions/setup
         with:
           node: "true"
+          npm-cache: install
           tools: helm kubeconform trivy
           trivy-db: "true"
 
@@ -96,9 +97,6 @@ jobs:
     name: Composed stack and Playwright
     needs: route
     if: needs.route.outputs.full-system == 'true'
-    permissions:
-      actions: read
-      contents: read
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
@@ -117,20 +115,10 @@ jobs:
           maven-cache: system-images
           maven-cache-save: "false"
           node: "true"
-          tools: trivy
-          trivy-db: "true"
-
-      - name: Prepare security context
-        run: node scripts/ci/security-policy.cjs prepare system
-
-      - name: Fetch main security reference
-        if: github.event_name == 'pull_request'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: pwsh -NoLogo -NoProfile -File scripts/ci/Get-SecurityReference.ps1 -Artifact "system-end-to-end-evidence"
+          npm-cache: install
 
       - name: System image build
-        run: pwsh -NoLogo -NoProfile -File scripts/ci/Build-Images.ps1 -RunId "$RUN_ID" -MavenUserHome "$HOME/.m2"
+        run: pwsh -NoLogo -NoProfile -File scripts/ci/Build-Images.ps1 -RunId "$RUN_ID" -MavenUserHome "$HOME/.m2" -NpmCache "$HOME/.npm"
 
       - name: Start the isolated Compose environment
         run: pwsh -NoLogo -NoProfile -File scripts/ci/Start-IsolatedCompose.ps1 -RunId "$RUN_ID"
@@ -156,10 +144,6 @@ jobs:
       - name: Playwright end-to-end tests
         run: pwsh -NoLogo -NoProfile -File scripts/ci/Invoke-SystemPlaywright.ps1 -RunId "$RUN_ID"
 
-      - name: Platform image security
-        if: success() || failure()
-        run: pwsh -NoLogo -NoProfile -File scripts/ci/Invoke-SystemSecurity.ps1 -RunId "$RUN_ID" -Phase Images
-
       - name: Stop the isolated Compose environment
         if: always()
         run: pwsh -NoLogo -NoProfile -File scripts/ci/Stop-IsolatedCompose.ps1 -RunId "$RUN_ID"
@@ -172,7 +156,58 @@ jobs:
           path: |
             frontend/test-results/
             frontend/playwright-report/
-            reports/security/
+          if-no-files-found: warn
+          retention-days: 14
+
+  images:
+    name: Platform image security
+    needs: route
+    if: needs.route.outputs.full-system == 'true'
+    permissions:
+      actions: read
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      RUN_ID: ${{ needs.route.outputs.run-id }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up toolchain
+        uses: ./.github/actions/setup
+        with:
+          maven-cache: system-images
+          maven-cache-save: "false"
+          npm-cache: read-only
+          tools: trivy
+          trivy-db: "true"
+
+      - name: Prepare security context
+        run: node scripts/ci/security-policy.cjs prepare system
+
+      - name: Fetch main security reference
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: pwsh -NoLogo -NoProfile -File scripts/ci/Get-SecurityReference.ps1 -Artifact "system-image-evidence"
+
+      - name: System image build
+        run: pwsh -NoLogo -NoProfile -File scripts/ci/Build-Images.ps1 -RunId "$RUN_ID" -MavenUserHome "$HOME/.m2" -NpmCache "$HOME/.npm"
+
+      # The scan needs the stack's exact images, not a running stack, so it does not hold up the browser tests (ADR-037).
+      - name: Platform image security
+        run: pwsh -NoLogo -NoProfile -File scripts/ci/Invoke-SystemSecurity.ps1 -RunId "$RUN_ID" -Phase Images -CreateContainers
+
+      - name: Upload image evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: system-image-evidence
+          path: reports/security/
           if-no-files-found: warn
           retention-days: 14
 
@@ -202,6 +237,7 @@ jobs:
         with:
           maven-cache: system-images
           maven-cache-save: "false"
+          npm-cache: read-only
 
       - name: Prepare security context
         run: node scripts/ci/security-policy.cjs prepare system
@@ -215,7 +251,7 @@ jobs:
       - name: ZAP scan of the composed stack
         timeout-minutes: 65
         shell: pwsh
-        run: ./scripts/ci/Invoke-Dast.ps1 -RunId $env:RUN_ID -FullScan:($env:DAST_FULL_SCAN -eq 'true') -MavenUserHome "$HOME/.m2"
+        run: ./scripts/ci/Invoke-Dast.ps1 -RunId $env:RUN_ID -FullScan:($env:DAST_FULL_SCAN -eq 'true') -ParallelRoles -MavenUserHome "$HOME/.m2" -NpmCache "$HOME/.npm"
 
       - name: Upload DAST evidence
         if: always()
@@ -229,7 +265,7 @@ jobs:
   result:
     name: clinicflow/system
     if: always()
-    needs: [route, platform, end-to-end, dast]
+    needs: [route, platform, end-to-end, images, dast]
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
