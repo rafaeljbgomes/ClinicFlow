@@ -572,3 +572,14 @@ Keycloak page without touching the forms the BFF and the tests drive, and a
 repository test keeps the theme's colours equal to the frontend's. See
 [ADR-032](decisions/ADR-032-keycloak-login-theme.md) for the alternatives and
 the upgrade obligations.
+
+## ADR-037: System Acceptance Runs Its Slow Parts Side by Side
+
+Decision: CI scans the three DAST roles at the same time, each with its own ZAP
+process, scans the platform images in a separate job, and shares an npm cache
+that only jobs running `npm ci` save.
+
+Rationale: `clinicflow/system` was the slowest required check, mostly because it
+did independent work in sequence and downloaded npm packages on every run. Every
+gate, rule and scan budget stays the same. See
+[ADR-037](decisions/ADR-037-faster-system-acceptance.md) for the alternatives.
