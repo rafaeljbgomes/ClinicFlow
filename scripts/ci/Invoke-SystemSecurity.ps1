@@ -2,7 +2,9 @@
 param(
     [Parameter(Mandatory)][string]$RunId,
     [ValidateSet('Dependencies','Configuration','Images','All')][string]$Phase = 'All',
-    [switch]$Dependencies
+    [switch]$Dependencies,
+    # Creates the stack's containers from the built images without starting them, so a job can scan images on its own.
+    [switch]$CreateContainers
 )
 . (Join-Path $PSScriptRoot 'Security-Common.ps1')
 . (Join-Path $PSScriptRoot 'Compose-Project.ps1')
@@ -32,7 +34,11 @@ try {
         Invoke-CollectedGate dockerfiles misconfiguration @('config','--misconfig-scanners','dockerfile','deploy')
     }
     if ($Phase -in @('Images','All')) {
-        # Resolve the exact images of running isolated containers, including vendor images.
+        if ($CreateContainers) {
+            & docker compose --file docker-compose.yml --file docker-compose.ci.yml --project-name $Project create --no-build
+            if ($LASTEXITCODE -ne 0) { throw 'Unable to create the isolated system containers.' }
+        }
+        # Resolve the exact images of the isolated containers, including vendor images.
         $Ids = & docker compose --file docker-compose.yml --file docker-compose.ci.yml --project-name $Project ps --all --quiet
         if ($LASTEXITCODE -ne 0 -or -not $Ids) { throw 'No isolated system containers found for image inventory.' }
         $Seen = @{}

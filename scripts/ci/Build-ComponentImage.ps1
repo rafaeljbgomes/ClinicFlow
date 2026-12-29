@@ -15,7 +15,10 @@ param(
     [string]$Tag,
 
     # Maven user home whose repository and wrapper a backend build stage mounts, normally the runner's restored ~/.m2.
-    [string]$MavenUserHome
+    [string]$MavenUserHome,
+
+    # npm cache the frontend build stage mounts, normally the runner's restored ~/.npm.
+    [string]$NpmCache
 )
 
 $ErrorActionPreference = "Stop"
@@ -30,10 +33,8 @@ $BuildContext = if ($Component -eq "frontend") {
 }
 
 $BuildArguments = @("build", "--tag", $Tag, "--file", $Dockerfile)
-if ($Component -ne "frontend") {
-    $Contexts = Get-MavenBuildContexts -MavenUserHome $MavenUserHome
-    foreach ($Name in $Contexts.Keys) { $BuildArguments += @("--build-context", "$Name=$($Contexts[$Name])") }
-}
+$Contexts = if ($Component -eq "frontend") { Get-NpmBuildContexts -NpmCache $NpmCache } else { Get-MavenBuildContexts -MavenUserHome $MavenUserHome }
+foreach ($Name in $Contexts.Keys) { $BuildArguments += @("--build-context", "$Name=$($Contexts[$Name])") }
 
 & docker @BuildArguments $BuildContext
 if ($LASTEXITCODE -ne 0) { throw "$Component image build failed." }

@@ -14,7 +14,7 @@ Push-Location $FrontendDirectory
 try {
     switch ($Phase) {
         "Install" {
-            & npm ci
+            & npm ci --prefer-offline --no-audit
             if ($LASTEXITCODE -ne 0) { throw "Frontend dependency installation failed." }
         }
         "Unit" {

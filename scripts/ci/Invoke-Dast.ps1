@@ -4,8 +4,14 @@ param(
     [switch]$FullScan,
     [switch]$SmokeOnly,
 
+    # Scans the three roles side by side, each with its own ZAP process. Needs about 16 GB, as on the hosted runners.
+    [switch]$ParallelRoles,
+
     # Maven user home whose repository and wrapper the backend build stages mount, normally the runner's restored ~/.m2.
-    [string]$MavenUserHome
+    [string]$MavenUserHome,
+
+    # npm cache the frontend build stage mounts, normally the runner's restored ~/.npm.
+    [string]$NpmCache
 )
 . (Join-Path $PSScriptRoot 'Security-Common.ps1')
 . (Join-Path $PSScriptRoot 'Compose-Project.ps1')
@@ -18,14 +24,11 @@ $Context = Get-Content -Raw (Join-Path $SecurityReportRoot 'context.json') | Con
 $env:DAST_COMPONENTS = if ($Context.fullSystem -or $FullScan) { 'patient-service,appointment-service,clinical-service,notification-service,frontend' } else { @($Context.components) -join ',' }
 $env:DAST_FULL_SCAN = $FullScan.IsPresent.ToString().ToLowerInvariant()
 $env:DAST_SMOKE_ONLY = $SmokeOnly.IsPresent.ToString().ToLowerInvariant()
+$env:DAST_PARALLEL_ROLES = $ParallelRoles.IsPresent.ToString().ToLowerInvariant()
 $Compose = @('compose','--file','docker-compose.yml','--file','docker-compose.ci.yml','--file','docker-compose.security.yml','--project-name',$Project,'--profile','security')
 $BuildCompose = $Compose
-$MavenContexts = Get-MavenBuildContexts -MavenUserHome $MavenUserHome
-$MavenOverride = $null
-if ($MavenContexts.Count) {
-    $MavenOverride = New-MavenComposeOverride -Contexts $MavenContexts -Directory ([IO.Path]::GetTempPath())
-    $BuildCompose += @('--file', $MavenOverride)
-}
+$BuildOverride = New-BuildContextOverride -MavenUserHome $MavenUserHome -NpmCache $NpmCache -Directory ([IO.Path]::GetTempPath())
+if ($BuildOverride) { $BuildCompose += @('--file', $BuildOverride) }
 $Directory = Join-Path $SecurityReportRoot 'dast'
 New-Item -ItemType Directory -Force $Directory | Out-Null
 Push-Location $SecurityRoot
@@ -62,7 +65,7 @@ try {
     elseif ($LASTEXITCODE -ne 0) { throw 'ZAP did not produce a complete authenticated scan.' }
 }
 finally {
-    if ($MavenOverride) { Remove-Item -LiteralPath $MavenOverride -Force -ErrorAction SilentlyContinue }
+    if ($BuildOverride) { Remove-Item -LiteralPath $BuildOverride -Force -ErrorAction SilentlyContinue }
     & (Join-Path $PSScriptRoot 'Stop-SecurityCompose.ps1') -RunId $RunId
     Pop-Location
 }

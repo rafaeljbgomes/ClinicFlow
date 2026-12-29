@@ -16,8 +16,13 @@ inputs:
       requests restore only.
     default: "true"
   node:
-    description: Install Node.js with the frontend npm cache.
+    description: Install Node.js.
     default: "false"
+  npm-cache:
+    description: >-
+      Frontend npm cache: "install" for jobs that run npm ci (they save it on main), "read-only" for jobs that only
+      hand it to an image build. Empty skips the cache.
+    default: ""
   tools:
     description: Space-separated tools from .ci/tools.json.
     default: ""
@@ -128,8 +133,25 @@ runs:
       uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
         node-version: "24.21.0"
-        cache: npm
-        cache-dependency-path: frontend/package-lock.json
+        package-manager-cache: false
+
+    # setup-node's own cache is saved by the first job to finish, even one that never ran npm ci, and that empty entry
+    # then served every job until the lock file changed. Only jobs that install save here, only on main, and
+    # without a fallback key so that packages of older lock files do not pile up (ADR-037).
+    - name: Restore and save the npm cache
+      if: inputs.npm-cache == 'install' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.npm
+        key: npm-cache-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json') }}
+
+    - name: Restore the npm cache
+      if: inputs.npm-cache == 'read-only' || (inputs.npm-cache == 'install' && (github.ref != 'refs/heads/main' || github.event_name == 'pull_request'))
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.npm
+        key: npm-cache-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json') }}
+        restore-keys: npm-cache-${{ runner.os }}-
 
     - name: Restore pinned CI tools
       if: inputs.tools != ''

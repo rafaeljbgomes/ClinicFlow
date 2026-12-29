@@ -1,6 +1,6 @@
 # Keeps the repository's Actions cache under GitHub's 10 GB limit so the Maven caches are not evicted (ADR-035).
 # Per ref it keeps only the newest Trivy database and the newest Maven cache of each scope, and it removes
-# Trivy and Maven caches nobody restored for a week, which covers closed pull requests, superseded POM sets
+# Trivy, Maven and npm caches nobody restored for a week, which covers closed pull requests, superseded POM sets
 # and the retired setup-java keys.
 [CmdletBinding(SupportsShouldProcess)]
 param(
@@ -35,7 +35,8 @@ function Select-StaleCaches {
         }
     $IdleSince = $Now.AddDays(-$MaxIdleDays)
     $Caches | Where-Object {
-        ($_.key -like 'trivy-db-*' -or $_.key -like 'maven-*' -or $_.key -like 'setup-java-*') -and
+        ($_.key -like 'trivy-db-*' -or $_.key -like 'maven-*' -or $_.key -like 'setup-java-*' -or
+            $_.key -like 'npm-cache-*' -or $_.key -like 'node-cache-*') -and
             [DateTimeOffset]$_.last_accessed_at -lt $IdleSince -and -not $Stale.Contains($_)
     } | ForEach-Object { $Stale.Add($_) }
     return , $Stale.ToArray()

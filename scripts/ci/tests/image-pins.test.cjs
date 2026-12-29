@@ -54,6 +54,26 @@ test('every workflow step that builds service images passes the Maven cache', ()
 
   const uncached = steps.filter(line => !line.includes('-MavenUserHome "$HOME/.m2"'));
 
-  assert.equal(steps.length, 3);
+  assert.equal(steps.length, 4);
   assert.deepEqual(uncached, []);
+});
+
+test('every workflow step that builds the frontend image passes the npm cache', () => {
+  const steps = ['frontend.yml', 'system.yml'].flatMap(file => read('.github/workflows/' + file).split(/\r?\n/))
+    .filter(line => /(Build-ComponentImage|Build-Images|Invoke-Dast)\.ps1/.test(line));
+
+  const uncached = steps.filter(line => !line.includes('-NpmCache "$HOME/.npm"'));
+
+  assert.equal(steps.length, 4);
+  assert.deepEqual(uncached, []);
+});
+
+test('only jobs that run npm ci may save the npm cache', () => {
+  const jobs = fs.readdirSync('.github/workflows').flatMap(file => read('.github/workflows/' + file).split(/\r?\n(?=  [a-z-]+:\r?\n)/));
+
+  const saving = jobs.filter(job => /npm-cache: install/.test(job));
+  const empty = saving.filter(job => !/Invoke-FrontendPhase\.ps1 -Phase Install/.test(job));
+
+  assert.equal(saving.length, 3);
+  assert.deepEqual(empty, []);
 });
