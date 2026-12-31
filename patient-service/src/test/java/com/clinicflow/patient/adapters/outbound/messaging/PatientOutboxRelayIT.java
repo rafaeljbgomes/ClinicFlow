@@ -1,5 +1,8 @@
 package com.clinicflow.patient.adapters.outbound.messaging;
 
+import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.junit.jupiter.api.extension.ExtendWith;
 import com.clinicflow.patient.application.ports.PatientEventPublisher;
 import com.clinicflow.patient.domain.EmailAddress;
 import com.clinicflow.patient.domain.PatientId;
@@ -45,6 +48,7 @@ import static org.assertj.core.api.Assertions.assertThat;
         "clinicflow.outbox.confirm-timeout=2s"
 })
 @Testcontainers
+@ExtendWith(OutputCaptureExtension.class)
 class PatientOutboxRelayIT {
     private static final String EXCHANGE = "therapy.events.exchange";
     private static final String QUEUE = "test.patient.outbox";
@@ -216,6 +220,37 @@ class PatientOutboxRelayIT {
         assertThat(second.getMessageProperties().getMessageId())
                 .isEqualTo(first.getMessageProperties().getMessageId())
                 .isEqualTo(event.eventId().toString());
+    }
+
+    @Test
+    void publishedEventIsLoggedWithTheCorrelationIdOfItsRequest(CapturedOutput output) {
+        // Arrange
+        MDC.put("correlation.id", "correlation-123");
+        publisher.publish(event());
+        MDC.clear();
+
+        // Act
+        dispatcher.dispatchNext();
+
+        // Assert
+        assertThat(output.getOut().lines().filter(line -> line.contains("outbox_event_published")))
+                .singleElement().asString().contains("\"correlation\":{\"id\":\"correlation-123\"}");
+    }
+
+    @Test
+    void failedEventIsLoggedWithTheCorrelationIdOfItsRequest(CapturedOutput output) throws Exception {
+        // Arrange
+        MDC.put("correlation.id", "correlation-123");
+        publisher.publish(event());
+        MDC.clear();
+        stopBroker();
+
+        // Act
+        dispatcher.dispatchNext();
+
+        // Assert
+        assertThat(output.getOut().lines().filter(line -> line.contains("outbox_event_failed")))
+                .singleElement().asString().contains("\"correlation\":{\"id\":\"correlation-123\"}");
     }
 
     @Test

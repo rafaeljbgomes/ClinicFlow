@@ -1,5 +1,6 @@
 package com.clinicflow.appointment.adapters.outbound.messaging;
 
+import org.slf4j.MDC;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -151,6 +152,19 @@ class OutboxEventDispatcherTest {
         // Assert
         assertThat(removed).isEqualTo(2);
         verify(repository).deletePublishedBefore(any());
+    }
+
+    @Test
+    void leavesNoCorrelationIdOnTheRelayThread() {
+        // Arrange
+        dueEvent();
+        brokerAnswers(correlationData -> correlationData.getFuture().complete(new CorrelationData.Confirm(true, null)));
+
+        // Act
+        dispatcher.dispatchNext();
+
+        // Assert
+        assertThat(MDC.get("correlation.id")).isNull();
     }
 
     private JpaOutboxEvent dueEvent() {
