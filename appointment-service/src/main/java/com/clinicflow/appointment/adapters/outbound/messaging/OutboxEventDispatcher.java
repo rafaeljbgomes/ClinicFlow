@@ -2,6 +2,7 @@ package com.clinicflow.appointment.adapters.outbound.messaging;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 import org.springframework.amqp.core.Message;
 import org.springframework.amqp.core.MessageBuilder;
 import org.springframework.amqp.core.MessageProperties;
@@ -42,20 +43,32 @@ public class OutboxEventDispatcher {
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public boolean dispatchNext() {
         return repository.lockNextDue(Instant.now()).map(event -> {
+            // The relay thread has no request context, so its logs take the id stored with the row.
+            if (event.correlationId() != null) {
+                MDC.put("correlation.id", event.correlationId());
+            }
             try {
-                publish(event);
-                event.markPublished(Instant.now());
-                metrics.recordPublication(event.eventType(), "success");
-                log.info("outbox_event_published eventId={} routingKey={} retryCount={}",
-                        event.eventId(), event.routingKey(), event.retryCount());
-            } catch (InterruptedException exception) {
-                Thread.currentThread().interrupt();
-                recordFailure(event, exception);
-            } catch (Exception exception) {
-                recordFailure(event, exception);
+                dispatch(event);
+            } finally {
+                MDC.remove("correlation.id");
             }
             return true;
         }).orElse(false);
+    }
+
+    private void dispatch(JpaOutboxEvent event) {
+        try {
+            publish(event);
+            event.markPublished(Instant.now());
+            metrics.recordPublication(event.eventType(), "success");
+            log.info("outbox_event_published eventId={} routingKey={} retryCount={}",
+                    event.eventId(), event.routingKey(), event.retryCount());
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            recordFailure(event, exception);
+        } catch (Exception exception) {
+            recordFailure(event, exception);
+        }
     }
 
     @Transactional

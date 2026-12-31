@@ -1,5 +1,8 @@
 package com.clinicflow.appointment.adapters.outbound.messaging;
 
+import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.junit.jupiter.api.extension.ExtendWith;
 import com.clinicflow.appointment.application.ports.AppointmentEventPublisher;
 import com.clinicflow.appointment.domain.AppointmentDate;
 import com.clinicflow.appointment.domain.AppointmentId;
@@ -58,6 +61,7 @@ import static org.assertj.core.api.Assertions.assertThat;
         "clinicflow.outbox.confirm-timeout=2s"
 })
 @Testcontainers
+@ExtendWith(OutputCaptureExtension.class)
 class AppointmentOutboxRelayIT {
     private static final String EXCHANGE = "therapy.events.exchange";
     private static final String QUEUE = "test.appointment.outbox";
@@ -256,6 +260,37 @@ class AppointmentOutboxRelayIT {
         assertThat(second.getMessageProperties().getMessageId())
                 .isEqualTo(first.getMessageProperties().getMessageId())
                 .isEqualTo(event.eventId().value().toString());
+    }
+
+    @Test
+    void publishedEventIsLoggedWithTheCorrelationIdOfItsRequest(CapturedOutput output) {
+        // Arrange
+        MDC.put("correlation.id", "correlation-123");
+        publisher.publish(scheduled());
+        MDC.clear();
+
+        // Act
+        dispatcher.dispatchNext();
+
+        // Assert
+        assertThat(output.getOut().lines().filter(line -> line.contains("outbox_event_published")))
+                .singleElement().asString().contains("\"correlation\":{\"id\":\"correlation-123\"}");
+    }
+
+    @Test
+    void failedEventIsLoggedWithTheCorrelationIdOfItsRequest(CapturedOutput output) throws Exception {
+        // Arrange
+        MDC.put("correlation.id", "correlation-123");
+        publisher.publish(scheduled());
+        MDC.clear();
+        stopBroker();
+
+        // Act
+        dispatcher.dispatchNext();
+
+        // Assert
+        assertThat(output.getOut().lines().filter(line -> line.contains("outbox_event_failed")))
+                .singleElement().asString().contains("\"correlation\":{\"id\":\"correlation-123\"}");
     }
 
     @Test
