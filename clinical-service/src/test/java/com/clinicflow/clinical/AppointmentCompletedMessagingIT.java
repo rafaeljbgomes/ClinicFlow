@@ -1,5 +1,8 @@
 package com.clinicflow.clinical;
 
+import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.junit.jupiter.api.extension.ExtendWith;
 import com.clinicflow.clinical.application.ports.SessionRecordRepository;
 import com.clinicflow.clinical.application.ClinicalService;
 import com.clinicflow.clinical.domain.AppointmentId;
@@ -38,6 +41,7 @@ import static org.mockito.Mockito.verify;
 
 @SpringBootTest(properties = "clinicflow.demo.enabled=false")
 @Testcontainers
+@ExtendWith(OutputCaptureExtension.class)
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 class AppointmentCompletedMessagingIT {
     private static final String EXCHANGE = "therapy.events.exchange";
@@ -163,6 +167,26 @@ class AppointmentCompletedMessagingIT {
         // Assert
         assertThat(deadLettersFor(appointmentId)).singleElement().satisfies(deadLetter ->
                 assertThat(deadLetter.getMessageProperties().getReceivedRoutingKey()).isEqualTo("clinical.failed"));
+    }
+
+    @Test
+    void exhaustedEventIsLoggedWithTheCorrelationIdOfItsRequest(CapturedOutput output) {
+        // Arrange
+        failEveryProcessingAttempt();
+        UUID appointmentId = UUID.randomUUID();
+        String correlationId = "request-" + appointmentId;
+
+        // Act
+        rabbit.convertAndSend(EXCHANGE, "appointment.completed", appointmentCompleted(appointmentId), message -> {
+            message.getMessageProperties().setHeader("X-Correlation-Id", correlationId);
+            return message;
+        });
+
+        // Assert
+        assertThat(deadLettersFor(appointmentId)).hasSize(1);
+        assertThat(output.getOut().lines()
+                .filter(line -> line.contains("consumer_retry_exhausted") && line.contains(correlationId)))
+                .singleElement().asString().contains("\"correlation\":{\"id\":\"" + correlationId + "\"}");
     }
 
     private void failEveryProcessingAttempt() {
