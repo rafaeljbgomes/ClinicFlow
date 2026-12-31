@@ -412,7 +412,8 @@ test.describe("patients", () => {
     await page.goto("/dashboard/patients");
     await patientStatusFilter(page).focus();
     await page.keyboard.press("Space");
-    await expect(page.getByRole("option", { name: "All statuses", exact: true })).toBeVisible();
+    // Moving to another option first proves the listbox takes keys, so the single Home press below cannot be lost.
+    await highlightOption(page, page.getByRole("option", { name: "Active", exact: true }));
 
     // Act
     await page.keyboard.press("Home");
@@ -433,11 +434,7 @@ test.describe("patients", () => {
     await expect(statusFilter).toContainText("Active");
     await statusFilter.focus();
     await page.keyboard.press("Space");
-    // Wait for the listbox and the Home highlight; pressing keys before the popup opens loses them.
-    const allStatuses = page.getByRole("option", { name: "All statuses", exact: true });
-    await expect(allStatuses).toBeVisible();
-    await page.keyboard.press("Home");
-    await expect(allStatuses).toHaveAttribute("data-highlighted", "");
+    await highlightOption(page, page.getByRole("option", { name: "All statuses", exact: true }), "Home");
 
     // Act
     await page.keyboard.press("Enter");
@@ -933,11 +930,12 @@ function patientStatusFilter(page: Page) {
   return page.getByRole("combobox", { name: "Filter patients by status" });
 }
 
-async function highlightOption(page: Page, option: Locator) {
+// A key pressed while the popup is still opening may not move the highlight, so press until it does.
+async function highlightOption(page: Page, option: Locator, key: "ArrowDown" | "Home" = "ArrowDown") {
   await expect(option).toBeVisible();
   await expect.poll(async () => {
     if (await option.getAttribute("data-highlighted") !== null) return true;
-    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press(key);
     return false;
   }, { timeout: 5_000 }).toBe(true);
 }
