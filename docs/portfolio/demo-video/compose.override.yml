@@ -1,0 +1,19 @@
+services:
+  patient-service:
+    image: clinicflow-patient-service:latest
+    environment:
+      CLINICFLOW_DEMO_BOOTSTRAP_ENABLED: "false"
+  appointment-service:
+    image: clinicflow-appointment-service:latest
+    environment:
+      CLINICFLOW_DEMO_BOOTSTRAP_ENABLED: "false"
+  clinical-service:
+    image: clinicflow-clinical-service:latest
+    environment:
+      CLINICFLOW_DEMO_BOOTSTRAP_ENABLED: "false"
+  notification-service:
+    image: clinicflow-notification-service:latest
+    environment:
+      CLINICFLOW_DEMO_BOOTSTRAP_ENABLED: "false"
+  frontend:
+    image: clinicflow-frontend:latest
