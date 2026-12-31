@@ -1,4 +1,4 @@
-FROM traefik:v3.8.3@sha256:f64656aa6d46c0df3d5fe4640a87de20272bcda164babfb6c4e61b523dfc8ef4
+FROM traefik:v3.8.3@sha256:1b619d8d1a5b81c0669c88bb131d09e8fbf578f5105e6d4bc516121ef7db0a09
 # The digest pins the base; its OS packages are upgraded on every build, so fixes published since reach
 # the image without naming each package here (ADR-036).
 RUN apk upgrade --no-cache
